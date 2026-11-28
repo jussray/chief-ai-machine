@@ -45,7 +45,7 @@ let peakInFlight = 0;
 let inFlight = 0;
 
 async function invoke(body) {
-  const response = await handleChiefCapabilityPlan(new Request(route, {
+  const response = await handleChiefCapabilityPlan(new globalThis.Request(route, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body,
   }));
   return { status: response.status, payload: await response.json() };
