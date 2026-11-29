@@ -1,5 +1,10 @@
 # Chief AI Prompt Machine
 
+## Verification and disclosure standards
+
+Source compatibility, CI, deployment and runtime proof are distinct. Reconcile current heads, preserve historical evidence and concurrent work, and never count skipped checks as passes. Chief AI proposes; FCR governs execution. Apply Sauce Guard to public disclosures; exclude credentials and private operational details.
+
+
 > **Copyright © 2024–2026 Juss Ray. All rights reserved.**
 > This is proprietary software. No license to use, copy, modify, distribute,
 > sublicense, or create derivative works is granted. See [LICENSE](LICENSE).
