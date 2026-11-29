@@ -1,7 +1,7 @@
 ---
 name: token-efficient-execution
 description: Minimize total token use and cost per successful task across coding, research, design, data and agent handoffs without sacrificing evidence, safety or correctness.
-version: 1.2.0
+version: 1.3.0
 ---
 
 # Token-efficient execution
@@ -28,3 +28,16 @@ Optimize **successful outcomes per total token**, not short answers alone. Exist
 Measure normalized total input/output tokens (including all retries/subagents), cache and reasoning breakdowns where available, actual cost, latency, success, and quality against matched baseline tasks. Unknown telemetry stays unknown. No paid benchmarks without separate approval.
 
 For portfolio measurement, use the approved FCR control-room-token-efficient-execution measurement protocol at the verified revision; no cross-repository write or remote read is implied.
+
+## Latency-aware execution (v1.3)
+
+Optimize time to a correct useful result as well as total tokens per accepted task. Correctness, privacy, safety, authority, acceptance criteria and required verification are hard constraints.
+
+- Fast path: answer simple well-supported questions directly, without unnecessary tool calls or repeated setup.
+- Standard path: select only relevant available skills/plugins, read required instructions once per unchanged task/head, batch independent reads, filter at source and reuse valid evidence.
+- Deep path: increase reasoning and independent verification for material uncertainty, conflicting evidence, consequential writes, security/privacy, failed proof and explicit deep-analysis modes. Required challenge passes remain intact.
+- Chief routes work to the smallest adequate available capability and retains one owner per atomic write. Preserve the deterministic, hash-bound capability plan, trust boundaries, authority ceilings and FCR's independent validation. A speed preference does not change any approval gate.
+- Return the first durable useful result as soon as supported; distinguish partial work from verified completion. No unsupported background-work promises.
+- Diagnose failures from evidence. For an infrastructure failure, retry failed jobs only within authorized scope and a bounded budget, on an unchanged candidate; stop on an unchanged terminal blocker. Never rerun successful work merely to improve apparent speed.
+
+Measure time to first useful response separately from time to verified completion, including setup, retries, verification and delegated work. Use comparable task classes, fixtures, rubric, provider/model/version, permissions, cache state and tool conditions; report sample count, median/p95, success, quality and mandatory-gate pass rates. Unknown telemetry remains unknown. Competitive latency against DeepSeek and other authorized hosts is a target, not a measured claim. Follow the verified FCR measurement protocol; no paid calls, private prompt exports or external transfers without separate approval.
