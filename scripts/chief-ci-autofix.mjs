@@ -50,7 +50,7 @@ async function main() {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
     const result = await runLane(event, async (path, method = 'GET') => {
       const response = await fetch('https://api.github.com' + path, {
-        method, redirect: 'error', signal: AbortSignal.timeout(15000),
+        method, redirect: 'error', signal: globalThis.AbortSignal.timeout(15000),
         headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/vnd.github+json' }
       });
       if (method === 'POST') {
