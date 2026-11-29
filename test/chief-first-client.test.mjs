@@ -91,15 +91,7 @@ test('sitemap excludes private and fragment URLs',()=>{
  const wildcard=groups.filter(group=>group.includes('User-agent: *'));
  expect(wildcard).toHaveLength(1);
  expect(wildcard[0]).toContain('Disallow: /');
- expect(wildcard[0].filter(line=>line.startsWith('Allow:')).sort()).toEqual(['Allow: /
-});
-,'Allow: /llms.txt
-});
-,'Allow: /robots.txt
-});
-,'Allow: /sitemap.xml
-});
-].sort());
+ expect(wildcard[0].filter(line=>line.startsWith('Allow:')).sort()).toEqual(['Allow: /$','Allow: /llms.txt$','Allow: /robots.txt$','Allow: /sitemap.xml$'].sort());
  for(const bot of ['GPTBot','ClaudeBot','Google-Extended','CCBot','anthropic-ai','Bytespider','Applebot-Extended']) {
   const group=groups.filter(lines=>lines.includes('User-agent: '+bot));
   expect(group).toEqual([['User-agent: '+bot,'Disallow: /']]);
