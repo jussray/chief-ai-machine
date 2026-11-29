@@ -1,5 +1,9 @@
 # Global Agent Operating Contract
 
+## Token-efficient execution
+
+For material work apply [Token-efficient execution](.agents/skills/token-efficient-execution/SKILL.md); load only relevant references. This local operating skill does not grant authority or replace required governance, evidence or release gates.
+
 ## Mandatory Broke Founder decision gate (founder-authorized standing rule)
 
 **Apply automatically before every builder, AI-agent, security, integration, or provider selection task.** This is a project-local operating rule; it does not grant permissions or override stronger repository safety and release controls.
