@@ -12,6 +12,12 @@ on:
     types: [completed]
 permissions:
   contents: read
+
+# Cancel obsolete PR contract checks, and keep separate delivery runs isolated.
+# The recovery job serializes all deliveries for the same source workflow run.
+concurrency:
+  group: chief-ci-autofix-contract-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
   contract:
     if: github.event_name == 'pull_request'
