@@ -1,7 +1,7 @@
-# Chief AI
+# Chief AI — Founder Intelligence OS
 
-> Standalone founder intelligence and bounded capability planning. Public product definition; not a claim of live provider execution.
+> Chief AI focuses on organizational knowledge, business objectives, coordinated reasoning and evidence-backed decision support.
 
-- [Public overview](https://chief.foundercontrolroom.org/)
+- [Public product definition](https://chief.foundercontrolroom.org/)
 
-Search and attributed reference are welcome; private prompts, workspace data and proprietary source are excluded. Drafts and plans are not execution authority. No production capability is verified by this file.
+Chief AI and PromptOS are separate products. PromptOS focuses on instruction engineering. Founder Control Room independently governs authorized execution. The public site distinguishes existing browser-local planning from capabilities requiring activation and verification. Private workspaces, account data, credentials, customer records, private prompts and proprietary source are excluded. Drafts and plans do not confer execution authority; this file does not verify production capability.

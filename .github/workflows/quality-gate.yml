@@ -102,6 +102,15 @@ jobs:
           node-version: '24'
           cache: 'npm'
       - run: npm ci
+      - name: Bounded synthetic scalability smoke
+        run: node scripts/verify-scalability.mjs
+      - name: Upload synthetic scalability receipt
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: scalability-smoke-receipt
+          path: scalability-smoke-receipt.json
+          if-no-files-found: warn
       - name: Generate PromptOS quality artifact
         run: npm run generate:promptos
       - run: npm test -- --coverage --reporter=json --outputFile=test-results.json
