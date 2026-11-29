@@ -22,6 +22,20 @@ Disallow: /
 
 User-agent: *
 Disallow: /
+Disallow: /account/
+Disallow: /app
+Disallow: /workspace
+Disallow: /admin
+Disallow: /api/
+Disallow: /mcp
+Disallow: /counsel
+Disallow: /intelligence
+Disallow: /company-brain
+Disallow: /workspaces
+Disallow: /proof
+Disallow: /decisions
+Disallow: /performance
+Disallow: /goalfix
 Allow: /$
 Allow: /robots.txt$
 Allow: /sitemap.xml$
