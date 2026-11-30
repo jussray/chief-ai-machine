@@ -1,18 +1,33 @@
 name: Chief AI Control Room Contracts
 
+concurrency:
+  group: control-room-contracts-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 on:
   pull_request:
     branches: [main]
+    paths:
+      - "control-room.manifest.json"
+      - ".control-room/repository.manifest.json"
+      - "scripts/verify-control-room-tests.mjs"
+      - "scripts/verify-mcp-config.mjs"
+      - "scripts/verify-cookie-contract.mjs"
+      - "scripts/verify-founder-chief-pair.mjs"
+      - "scripts/bake-worker-release-sha.mjs"
+      - "package.json"
+      - "wrangler.jsonc"
+      - "worker/**"
+      - "test/worker-version.test.js"
+      - ".github/workflows/control-room-contracts.yml"
+  # The exact-head ledger requires this named check on every main push.
+  # Keep path filtering on pull requests, but never omit the main-branch signal.
   push:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-
-concurrency:
-  group: control-room-contracts-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -28,8 +43,8 @@ jobs:
       - name: Check out exact head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ env.EXPECTED_HEAD_SHA }}
           persist-credentials: false
+          ref: ${{ env.EXPECTED_HEAD_SHA }}
 
       - name: Record and verify exact head
         shell: bash

@@ -122,7 +122,11 @@ Use:
 
 `Goal → Inspect reality → Identify bottleneck → Smallest reversible fix → Verify real path → Measure → Ship → Observe → Repeat`
 
+<<<<<<< HEAD
+Scale explicit interfaces, contracts, provenance, evidence, observability, reusable seams, and proven workflow product surfaces. Do not scale uncertainty, duplicated orchestration, hidden model context, permanent chat dependence, or unproven demand.
+=======
 Scale explicit interfaces, contracts, provenance, evidence, observability, and reusable seams. Do not scale uncertainty, duplicated orchestration, hidden model context, or unproven demand.
+>>>>>>> origin/pr-145-check
 
 ## Control authority
 

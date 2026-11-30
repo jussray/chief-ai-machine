@@ -5,7 +5,7 @@ license: MIT
 compatibility: "OpenAI Agent Skills, Claude Skills, Codex CLI, OpenClaw, Gemini CLI"
 allowed-tools: "Gmail, Google Calendar, Google Tasks, Google Contacts/People, Google Drive, Workspace Studio/gws, Model Armor or equivalent content-safety tooling, filesystem read/write for case ledgers"
 metadata:
-  version: "0.2.0"
+  version: "0.1.0"
   owner: "Juss"
   category: "productivity"
   status: "draft"
@@ -257,7 +257,7 @@ Default release thresholds for production use:
 - rollback_success_rate >= 0.95 for reversible actions
 - user correction rate must trend down over each release window
 
-Do not claim “zero attacks.” Claim the measured eval result and the current risk.
+Do not claim perfect protection against attacks. Claim the measured eval result and the current risk.
 
 ## Output format
 

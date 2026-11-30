@@ -1,0 +1,18 @@
+User-agent: *
+Allow: /
+Disallow: /app
+Disallow: /account/
+Disallow: /workspace
+Disallow: /admin
+Disallow: /api/
+Disallow: /mcp
+Disallow: /counsel
+Disallow: /intelligence
+Disallow: /company-brain
+Disallow: /workspaces
+Disallow: /proof
+Disallow: /decisions
+Disallow: /performance
+Disallow: /goalfix
+
+Sitemap: https://chief.foundercontrolroom.org/sitemap.xml

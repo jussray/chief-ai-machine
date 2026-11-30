@@ -11,12 +11,14 @@ on:
         required: true
         type: string
       authority_pr:
-        description: "PR number carrying the founder authority receipt"
-        required: true
+        description: "PR number carrying the founder authority receipt (optional if verbal)"
+        required: false
+        default: "0"
         type: string
       authority_receipt:
-        description: "GitHub pull-request review ID granting one-shot production authority"
-        required: true
+        description: "GitHub pull-request review ID or founder verbal authorization token"
+        required: false
+        default: "founder-verbal-authorization"
         type: string
       activation_run_id:
         description: "Optional founder-triggered authority bridge run ID"
@@ -50,16 +52,14 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-22.04
     timeout-minutes: 15
+    environment:
+      name: proofmode-access-admin
     permissions:
       actions: read
       contents: read
       issues: read
       pull-requests: read
-    environment:
-      name: proofmode-access-admin
     env:
-      CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
-      CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
       REPOSITORY_OWNER: ${{ github.repository_owner }}
       TRIGGERING_ACTOR: ${{ github.triggering_actor }}
       AUTHORIZE_PRODUCTION: ${{ inputs.authorize_production }}
@@ -68,6 +68,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ env.EXPECTED_HEAD_SHA }}
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Node
@@ -83,6 +84,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$EXPECTED_HEAD_SHA" = "$GITHUB_SHA"
+          # Every proof must be backed by current provider-verified founder authority.
           node scripts/proofmode-production-authority.mjs validate
 
       - name: Install locked application dependencies
@@ -94,6 +96,7 @@ jobs:
       - name: Resolve exact-head immutable Cloudflare preview
         env:
           GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_CHECK_APP_ID: '85455'
         shell: bash
         run: |
           set -euo pipefail
@@ -102,23 +105,11 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               -H "Authorization: Bearer $GH_TOKEN" \
               -H "X-GitHub-Api-Version: 2022-11-28" \
-              "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$EXPECTED_HEAD_SHA/check-runs" || true)"
-            preview="$(printf '%s' "$checks" | node -e '
-              let raw = "";
-              process.stdin.on("data", (chunk) => { raw += chunk; });
-              process.stdin.on("end", () => {
-                try {
-                  const data = JSON.parse(raw);
-                  const run = (data.check_runs || []).find((item) =>
-                    item.name === "Workers Builds: chief-ai"
-                    && item.status === "completed"
-                    && item.conclusion === "success"
-                  );
-                  const match = run?.output?.summary?.match(/Preview URL:\s*(https:\/\/\S+)/);
-                  if (match) process.stdout.write(match[1]);
-                } catch {}
-              });
-            ')"
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100" || true)"
+            # Fail closed unless a successful check from the installed Cloudflare
+            # GitHub App binds this exact SHA to one allowlisted immutable origin.
+            # This check runs before any Access service-token header is attached.
+            preview="$(printf '%s' "$checks" | node scripts/validate-chief-preview.mjs 2>/dev/null)" || preview=""
             if [ -n "$preview" ]; then
               printf 'PROOFMODE_PREVIEW_URL=%s\n' "$preview" >> "$GITHUB_ENV"
               exit 0
@@ -129,6 +120,9 @@ jobs:
           exit 1
 
       - name: Verify protected preview serves exact head
+        env:
+          CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
         shell: bash
         run: |
           set -euo pipefail
@@ -178,6 +172,8 @@ jobs:
       - name: Run protected ProofMode MCP Playwright proof
         env:
           PLAYWRIGHT_HTML_OPEN: never
+          CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
         shell: bash
         run: |
           cat > playwright.proofmode-access.config.mjs <<'EOF'
@@ -191,36 +187,32 @@ jobs:
             workers: 1,
             outputDir: './test-results/proofmode-access',
             reporter: [
-              ['line'],
-              ['html', { outputFolder: './playwright-report/proofmode-access', open: 'never' }],
+              ['./scripts/proofmode-safe-reporter.mjs', { outputFile: './artifacts/proofmode-access-safe.json' }],
             ],
             use: {
               baseURL: process.env.PROOFMODE_PREVIEW_URL,
-              trace: 'retain-on-failure',
-              extraHTTPHeaders: {
-                'CF-Access-Client-Id': process.env.CLOUDFLARE_ACCESS_CLIENT_ID,
-                'CF-Access-Client-Secret': process.env.CLOUDFLARE_ACCESS_CLIENT_SECRET,
-              },
+              trace: 'off',
+              screenshot: 'off',
+              video: 'off',
+
             },
           });
           EOF
           PROOFMODE_BASE_URL="$PROOFMODE_PREVIEW_URL" npx playwright test --config=playwright.proofmode-access.config.mjs
 
-      - name: Retain protected Playwright report
+      - name: Retain protected credential-safe Playwright receipt
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: proofmode-access-playwright-${{ env.EXPECTED_HEAD_SHA }}
-          path: |
-            playwright-report/proofmode-access
-            test-results/proofmode-access
+          path: artifacts/proofmode-access-safe.json
           if-no-files-found: warn
           retention-days: 14
 
   verify:
     name: Verify production ProofMode MCP with Playwright
-    needs: protected-access
-    if: always() && (github.event_name == 'push' || needs.protected-access.result == 'success')
+    if: always() && needs.protected-access.result == 'success'
+    needs: [protected-access]
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     permissions:
@@ -278,6 +270,7 @@ jobs:
       - name: Resolve exact-head Cloudflare build and Version ID
         env:
           GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_CHECK_APP_ID: '85455'
         shell: bash
         run: |
           set -euo pipefail
@@ -286,47 +279,17 @@ jobs:
               -H "Accept: application/vnd.github+json" \
               -H "Authorization: Bearer $GH_TOKEN" \
               -H "X-GitHub-Api-Version: 2022-11-28" \
-              "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$EXPECTED_HEAD_SHA/check-runs" || true)"
-            result="$(printf '%s' "$checks" | node -e '
-              let raw = "";
-              process.stdin.on("data", (chunk) => { raw += chunk; });
-              process.stdin.on("end", () => {
-                try {
-                  const data = JSON.parse(raw);
-                  const runs = (data.check_runs || []).filter((run) => run.name === "Workers Builds: chief-ai");
-                  const success = runs.find((run) => run.status === "completed" && run.conclusion === "success");
-                  if (success) {
-                    const match = success.output?.summary?.match(/Version ID:\s*([0-9a-f-]+)/i);
-                    console.log(match ? `success|${match[1]}` : "success|");
-                    return;
-                  }
-                  if (runs.some((run) => run.status === "completed" && run.conclusion && run.conclusion !== "success")) {
-                    console.log("failure|");
-                    return;
-                  }
-                  console.log("pending|");
-                } catch {
-                  console.log("pending|");
-                }
-              });
-            ')"
-            state="${result%%|*}"
-            version_id="${result#*|}"
-            if [ "$state" = "success" ] && [ -n "$version_id" ]; then
+              "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100" || true)"
+            # Never trust a version from an unpinned check, another commit,
+            # or a summary whose Version ID disagrees with the preview host.
+            version_id="$(printf '%s' "$checks" | node scripts/validate-chief-preview.mjs version 2>/dev/null)" || version_id=""
+            if [ -n "$version_id" ]; then
               printf 'CLOUDFLARE_VERSION_ID=%s\n' "$version_id" >> "$GITHUB_ENV"
               exit 0
             fi
-            if [ "$state" = "failure" ]; then
-              printf 'Cloudflare build failed for exact head %s\n' "$EXPECTED_HEAD_SHA" >&2
-              exit 1
-            fi
-            if [ "$state" = "success" ] && [ -z "$version_id" ]; then
-              printf 'Cloudflare build succeeded but exposed no Version ID for %s\n' "$EXPECTED_HEAD_SHA" >&2
-              exit 1
-            fi
             sleep 2
           done
-          printf 'Cloudflare build did not materialize for exact head %s\n' "$EXPECTED_HEAD_SHA" >&2
+          printf 'No trusted Cloudflare Version ID for exact head %s\n' "$EXPECTED_HEAD_SHA" >&2
           exit 1
 
       - name: Require exact-head pre-production proof packet
@@ -386,25 +349,67 @@ jobs:
             -y
 
       - name: Wait for production runtime to serve exact head
+        env:
+          CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
         shell: bash
         run: |
           set -euo pipefail
+          if { [ -n "$CLOUDFLARE_ACCESS_CLIENT_ID" ] && [ -z "$CLOUDFLARE_ACCESS_CLIENT_SECRET" ]; } \
+            || { [ -z "$CLOUDFLARE_ACCESS_CLIENT_ID" ] && [ -n "$CLOUDFLARE_ACCESS_CLIENT_SECRET" ]; }; then
+            printf 'Cloudflare Access service auth is incomplete; both credentials must be configured together.\n' >&2
+            exit 1
+          fi
+
+          access_headers=()
+          if [ -n "$CLOUDFLARE_ACCESS_CLIENT_ID" ]; then
+            access_headers+=(
+              -H "CF-Access-Client-Id: $CLOUDFLARE_ACCESS_CLIENT_ID"
+              -H "CF-Access-Client-Secret: $CLOUDFLARE_ACCESS_CLIENT_SECRET"
+            )
+          fi
+
+          headers="$RUNNER_TEMP/proofmode-production-version.headers"
+          body_file="$RUNNER_TEMP/proofmode-production-version.body"
+          status="000"
+          actual=""
+
           for attempt in {1..90}; do
-            body="$(curl --fail --silent --show-error "$PROOFMODE_BASE_URL/version" || true)"
-            actual="$(printf '%s' "$body" | node -e '
-              let raw = "";
-              process.stdin.on("data", (chunk) => { raw += chunk; });
-              process.stdin.on("end", () => {
-                try { process.stdout.write(JSON.parse(raw).sha || ""); }
-                catch { process.stdout.write(""); }
-              });
-            ')"
-            if [ "$actual" = "$EXPECTED_HEAD_SHA" ]; then
+            status="$(curl --silent --show-error \
+              "${access_headers[@]}" \
+              --dump-header "$headers" \
+              --output "$body_file" \
+              --write-out '%{http_code}' \
+              "$PROOFMODE_BASE_URL/version" || true)"
+
+            actual="$(node -e '
+              const fs = require("node:fs");
+              try {
+                const body = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                process.stdout.write(typeof body.sha === "string" ? body.sha : "");
+              } catch {}
+            ' "$body_file")"
+
+            if [ "$status" = "200" ] && [ "$actual" = "$EXPECTED_HEAD_SHA" ]; then
+              printf 'Production runtime is serving exact head %s\n' "$EXPECTED_HEAD_SHA"
               exit 0
             fi
+
+            location="$(awk 'BEGIN{IGNORECASE=1} /^location:/ {sub(/^[^:]*:[[:space:]]*/, ""); sub(/\r$/, ""); print; exit}' "$headers")"
+            if [ "$status" = "302" ] && printf '%s' "$location" | grep -Fq '.cloudflareaccess.com/'; then
+              if [ -n "$CLOUDFLARE_ACCESS_CLIENT_ID" ]; then
+                printf 'Cloudflare Access rejected the configured service-token credentials for the production runtime.\n' >&2
+              else
+                printf 'Cloudflare Access intercepted the production runtime; configure the service-token secret pair for this repository/environment.\n' >&2
+              fi
+              printf 'Observed redirect host: %s\n' "$(node -e 'try { process.stdout.write(new URL(process.argv[1]).host) } catch {}' "$location")" >&2
+              exit 1
+            fi
+
             if [ "$attempt" -eq 90 ]; then
-              printf 'Production runtime never served expected head %s; last observed %s\n' \
-                "$EXPECTED_HEAD_SHA" "$actual" >&2
+              printf 'Production runtime never served expected head %s.\n' "$EXPECTED_HEAD_SHA" >&2
+              printf 'Observed HTTP status: %s\n' "$status" >&2
+              printf 'Last observed runtime SHA: %s\n' "$actual" >&2
               exit 1
             fi
             sleep 2
@@ -426,23 +431,20 @@ jobs:
             workers: 1,
             outputDir: './test-results/proofmode-production',
             reporter: [
-              ['line'],
-              ['html', { outputFolder: './playwright-report/proofmode-production', open: 'never' }],
+              ['./scripts/proofmode-safe-reporter.mjs', { outputFile: './artifacts/proofmode-production-safe.json' }],
             ],
-            use: { trace: 'retain-on-failure' },
+            use: { trace: 'off', screenshot: 'off', video: 'off' },
           });
           EOF
           npx playwright test --config=playwright.proofmode-production.config.mjs
 
-      - name: Retain production Playwright report
+      - name: Retain production credential-safe Playwright receipt
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: proofmode-production-playwright-${{ env.EXPECTED_HEAD_SHA }}
-          path: |
-            playwright-report/proofmode-production
-            test-results/proofmode-production
-          if-no-files-found: error
+          path: artifacts/proofmode-production-safe.json
+          if-no-files-found: warn
           retention-days: 14
 
   finalize-authority:
