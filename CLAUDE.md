@@ -1,5 +1,9 @@
 # Global Claude Operating Contract
 
+## Token-efficient execution
+
+For material work apply [Token-efficient execution](.agents/skills/token-efficient-execution/SKILL.md); load only relevant references. This local operating skill does not grant authority or replace required governance, evidence or release gates.
+
 This file is the global operating contract for Claude when working in the Chief AI ecosystem.
 
 It applies across Chief AI, Se’kret Bip, Think Tank, Juss Beautiful Hair, and L99 unless a project-local instruction file adds stricter rules. Project-local rules may narrow this contract. They may not weaken privacy, security, evidence, approval, or truthfulness requirements.

@@ -1,12 +1,16 @@
 import { BUILD_RELEASE_BRANCH, BUILD_RELEASE_SHA } from './release-sha.js';
 import { handleChiefCapabilityPlan } from './chief-capability-plan.js';
 import { handleChiefFounderContentProposal } from './chief-founder-content-proposal.js';
+import { handleFounderContentLearning } from './founder-content-learning-route.js';
+import { buildProofModeServerCard } from './proofmode-mcp.js';
+import { handleChiefProviderRequest } from './chief-provider.js';
 import { handleFederatedRelayV3BoundToRuntime } from './federated-relay-v3-runtime.js';
 import { handleProofModeMcp } from './proofmode-mcp.js';
 import { generateNonce, buildCspHeader } from './csp-policy.js';
+import { accountPaths, handleAccount } from './account.mjs';
 
 const SECURITY_TXT = [
-  'Contact: mailto:support@jussco.company',
+  'Contact: mailto:founder@jussco.company',
   'Expires: 2027-06-30T00:00:00.000Z',
   'Preferred-Languages: en',
   'Canonical: https://chief-ai.cloudflare.app/.well-known/security.txt',
@@ -73,12 +77,25 @@ function addSecurityHeaders(response) {
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   headers.set('Permissions-Policy', 'geolocation=(), microphone=(), camera=()');
   headers.set(csp.headerName, csp.value);
-  return new Response(response.body, { ...response, headers });
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 }
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // New personal-account routes do not change existing FCR/MCP/provider authority.
+    // They fail closed until CHIEF-specific identity infrastructure is activated.
+    let accountPath;
+    try { accountPath = decodeURIComponent(url.pathname).toLowerCase().replace(/\/+$/, '') || '/'; }
+    catch { return addSecurityHeaders(new Response('Invalid path', { status: 400, headers: { 'Cache-Control': 'no-store' } })); }
+    if (accountPaths.has(accountPath) || accountPath.startsWith('/account/')) {
+      return addSecurityHeaders(await handleAccount(request, env));
+    }
 
     if (url.pathname === '/version') {
       return addSecurityHeaders(Response.json(
@@ -108,6 +125,27 @@ export default {
       }));
     }
 
+    // Serve MCP server card
+    if (url.pathname === '/.well-known/mcp/server-card.json') {
+      const origin = `${url.protocol}//${url.host}`;
+      const card = buildProofModeServerCard(origin);
+      return addSecurityHeaders(Response.json(card, {
+        headers: { 'Cache-Control': 'no-store' },
+      }));
+    }
+
+    // Return 404 for unimplemented discovery endpoints
+    if (url.pathname === '/.well-known/api-catalog'
+        || url.pathname === '/.well-known/agent-card.json'
+        || url.pathname === '/.well-known/oauth-protected-resource'
+        || url.pathname === '/.well-known/openid-configuration'
+        || url.pathname === '/auth.md') {
+      return addSecurityHeaders(new Response('Not Found', {
+        status: 404,
+        headers: { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' },
+      }));
+    }
+
     if (url.pathname === '/mcp') {
       const response = await handleProofModeMcp(request, env);
       return addSecurityHeaders(response);
@@ -120,6 +158,16 @@ export default {
 
     if (url.pathname === '/api/chief/founder-content-proposal') {
       const response = await handleChiefFounderContentProposal(request);
+      return addSecurityHeaders(response);
+    }
+
+    if (url.pathname === '/api/chief/founder-content-learning') {
+      const response = await handleFounderContentLearning(request, env);
+      return addSecurityHeaders(response);
+    }
+
+    if (url.pathname === '/api/chief/provider') {
+      const response = await handleChiefProviderRequest(request, env);
       return addSecurityHeaders(response);
     }
 
@@ -150,14 +198,28 @@ export default {
       return addSecurityHeaders(new Response('Not implemented', { status: 501 }));
     }
 
-    // Route /app to the app.html (authenticated founder application)
+    // Cloudflare's asset router maps app.html to the clean URL /app.
+    // Fetch that canonical asset URL directly; requesting /app.html here
+    // triggers the asset router's 307 redirect back to /app (a loop).
     if (url.pathname === '/app' || url.pathname === '/app/') {
-      const appRequest = new Request(new URL('/app.html', url), request);
+      const appRequest = new Request(new URL('/app', url), request);
       const response = await env.ASSETS.fetch(appRequest);
-      return addSecurityHeaders(response);
+      const privateHeaders = new Headers(response.headers);
+      privateHeaders.set('X-Robots-Tag', 'noindex, nofollow');
+      privateHeaders.set('Cache-Control', 'private, no-store');
+      return addSecurityHeaders(new Response(response.body, { status: response.status, statusText: response.statusText, headers: privateHeaders }));
     }
 
+    // Try fetching the requested asset
     const response = await env.ASSETS.fetch(request);
+
+    // If asset not found and request accepts HTML, try index.html as fallback for SPA
+    if (response.status === 404 && request.headers.get('accept')?.includes('text/html')) {
+      const indexRequest = new Request(new URL('/index.html', url), request);
+      const indexResponse = await env.ASSETS.fetch(indexRequest);
+      return addSecurityHeaders(indexResponse);
+    }
+
     return addSecurityHeaders(response);
   },
 };

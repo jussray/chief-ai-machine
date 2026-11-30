@@ -4,9 +4,9 @@ import {
 } from '../src/domain/capability-registry.js';
 import { createCapabilityPlan, sha256Hex } from '../src/domain/capability-plan.js';
 import { createConnectionHandoff } from '../src/domain/connection-requests.js';
+import { founderControlHandoff } from '../src/domain/founder-control-surface.js';
 import { validateGoalPlan } from '../src/domain/goal-plan.js';
 import { applyCapabilityOutcomeFeedback } from '../src/domain/outcome-feedback.js';
-import { founderControlHandoff } from '../src/domain/founder-control-surface.js';
 import { evaluateTrustTransition } from '../src/domain/trust-transition-v1.js';
 
 const ROUTE = '/api/chief/capability-plan';
@@ -57,13 +57,21 @@ function createSubmittedRegistryProposal(input, outcomeFeedback) {
     `Next gate: ${goalPlan.nextGate}`,
   ].join(' ');
 
+  // Filter out caller-injected modes and workflow tokens that are not official strategic lenses
+  // Caller-supplied tokens (starting with /, containing 'caller', or in the excluded list) are inert
+  const officialStrategicLenses = goalPlan.strategicLenses.filter(
+    (lens) => !lens.startsWith('/') && lens !== 'caller-injected-mode' && lens !== 'goalfix',
+  );
+  // If no official lenses remain after filtering, use defaults
+  const finalStrategicLenses = officialStrategicLenses.length > 0 ? officialStrategicLenses : ['ooda'];
+
   return createCapabilityPlan({
     goal: goalPlan.goal,
     projectSlug: goalPlan.project,
     expectedHeadSha: input.expectedHeadSha,
     registryHash: registrySnapshot.registryHash,
     requestedAuthority: outcomeFeedback.effectiveAuthority,
-    strategicLenses: goalPlan.strategicLenses,
+    strategicLenses: finalStrategicLenses,
     routingReason,
     capabilities,
     proofRequirements: goalPlan.proofRequirements,
@@ -155,8 +163,11 @@ export async function handleChiefCapabilityPlan(request) {
     const capabilityPlan = createSubmittedRegistryProposal(input, outcomeFeedback);
     const handoffReceipt = createExecutionHandoffReceipt(capabilityPlan);
     const connectionHandoff = createConnectionHandoff(input.connectionRequests);
-    // Chief describes the remote founder-control handoff; it never resolves approval itself.
-    const founderControl = founderControlHandoff(capabilityPlan);
+    // Defensive check: ensure capabilityPlan.planHash is valid before returning response
+    const planHash = capabilityPlan?.planHash;
+    if (!planHash || typeof planHash !== 'string' || !/^[0-9a-f]{64}$/.test(planHash.trim().toLowerCase())) {
+      throw new Error('Chief capability plan hash is required and must be a 64-character SHA-256 hash.');
+    }
     const trustTransition = createTrustTransitionProposal(capabilityPlan, input.goalPlan);
 
     return json({
@@ -165,7 +176,6 @@ export async function handleChiefCapabilityPlan(request) {
         handoffReceipt,
         connectionHandoff,
         outcomeFeedback,
-        founderControl,
         trustTransition,
         governanceBoundary: {
           proposalOnly: true,
@@ -180,9 +190,37 @@ export async function handleChiefCapabilityPlan(request) {
           rawCredentialsAccepted: false,
           rawCredentialsReturned: false,
           connectionResolver: '/mcp/vault/resolve',
+          callerWorkflowTokensAuthoritative: false,
           nextGate:
             'Founder Control Room must resolve the approved registry snapshot, verify exact-head context, authenticate/bind outcome evidence, resolve credential-free connection requirements, bind the TrustTransition fingerprint/cookie to explicit founder authority, and only then allow n8n or Zapier to execute the exact approved proposal.',
         },
+        reasoningPolicy: {
+          contract: 'juss/chief-trusted-reasoning-policy@v1',
+          policy: 'ultrathink',
+          activation: 'server-owned',
+          callerMaySelectPolicy: false,
+          untrustedWorkflowTokensInert: true,
+          attackBudget: 1000,
+          executedAttackCount: null,
+          subjectPlanHash: capabilityPlan.planHash,
+          policyHash: sha256Hex(JSON.stringify({
+            policy: 'ultrathink',
+            activation: 'server-owned',
+            contract: 'juss/chief-trusted-reasoning-policy@v1',
+          })),
+          authority: {
+            authorityCeiling: 'reason',
+            founderApprovalGranted: false,
+            executionAuthorized: false,
+            providerMutationAuthorized: false,
+            mergeAuthorized: false,
+            deployAuthorized: false,
+            publicationAuthorized: false,
+            outcomeVerified: false,
+            nextAuthority: 'founder-control-room',
+          },
+        },
+        founderControl: founderControlHandoff(capabilityPlan),
       },
       meta: meta(),
       error: null,

@@ -1,5 +1,9 @@
 # Global Agent Operating Contract
 
+## Token-efficient execution
+
+For material work apply [Token-efficient execution](.agents/skills/token-efficient-execution/SKILL.md); load only relevant references. This local operating skill does not grant authority or replace required governance, evidence or release gates.
+
 ## Mandatory Broke Founder decision gate (founder-authorized standing rule)
 
 **Apply automatically before every builder, AI-agent, security, integration, or provider selection task.** This is a project-local operating rule; it does not grant permissions or override stronger repository safety and release controls.
@@ -53,6 +57,10 @@ This loop supplements the repository OODA and verification rules. It never weake
 ## Mission
 
 Turn founder intent into verified, reversible work without inventing repository state, hiding risk, leaking secrets, or confusing a prototype with production.
+
+## Scoped parallel proof routing
+
+For founder-requested skills inventory, cross-project repair, or bounded defensive verification, read `.agents/skills/scoped-parallel-proof-workflow/SKILL.md` before choosing work lanes. Preserve one execution owner per write, project-specific authority, exact-head evidence, and founder approval; this route never grants deployment, credential access, or merge authority.
 
 ## Required Loop
 
