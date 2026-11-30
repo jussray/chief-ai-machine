@@ -110,7 +110,17 @@ export function assertAuthoritySnapshot({ pr, review, comments = [], activation 
   // Handle verbal authorization bypass: founder-verbal-authorization skips review requirement
   if (authorityReceipt === 'founder-verbal-authorization') {
     if (!directFounder) throw new Error('Verbal authorization requires direct founder execution');
-    return true;
+    const consumed = consumptionMarker(authorityReceipt, expectedSha);
+    if (comments.some((comment) => String(comment.body ?? '').includes(consumed))) {
+      throw new Error('Authority receipt has already been consumed');
+    }
+    return {
+      expectedSha,
+      authorityPr,
+      authorityReceipt,
+      consumedMarker: consumed,
+      authenticatedBy: 'direct-founder',
+    };
   }
 
   if (!review || String(review.id) !== authorityReceipt) throw new Error('Authority receipt mismatch');
