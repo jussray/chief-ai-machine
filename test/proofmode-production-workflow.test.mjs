@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { assertBridgeActivation, BRIDGE_WORKFLOW_PATH } from '../scripts/proofmode-production-authority.mjs';
 
 const workflow = readFileSync(
   new URL('../.github/workflows/proofmode-production-playwright.yml', import.meta.url),
@@ -43,7 +44,7 @@ describe('ProofMode production governance workflow', () => {
     expect(bridge).toContain('activation_run_id: process.env.ACTIVATION_RUN_ID');
     expect(workflow).toContain("ACTIVATION_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.activation_run_id || '' }}");
     expect(authorityScript).toContain("activation.path !== BRIDGE_WORKFLOW_PATH");
-    expect(authorityScript).toContain("activation.event !== 'pull_request'");
+    expect(authorityScript).toContain("['pull_request', 'pull_request_review'].includes(activation.event)");
     expect(authorityScript).toContain('activation.actor?.login !== repositoryOwner');
     expect(authorityScript).toContain('activation.triggering_actor?.login !== repositoryOwner');
     expect(authorityScript).toContain('activation.head_sha !== expectedSha');
@@ -135,7 +136,10 @@ describe('ProofMode production governance workflow', () => {
   });
 
   it('adds a founder-only PR bridge that can dispatch through GitHub without weakening the production gate', () => {
-    expect(bridge).toContain('ready_for_review');
+    expect(bridge).toMatch(/pull_request_review:\s*types:\s*- submitted/);
+    expect(bridge).not.toMatch(/^\s*- ready_for_review\s*$/m);
+    expect(bridge).toContain('github.event.review.user.login == github.repository_owner');
+    expect(bridge).toContain('github.event.review.commit_id == github.event.pull_request.head.sha');
     expect(bridge).toContain('github.actor == github.repository_owner');
     expect(bridge).toContain('github.triggering_actor == github.repository_owner');
     expect(bridge).toContain('github.event.pull_request.user.login == github.repository_owner');
@@ -144,5 +148,38 @@ describe('ProofMode production governance workflow', () => {
     expect(bridge).toContain('/actions/workflows/proofmode-production-playwright.yml/dispatches');
     expect(bridge).toContain('authorize_production: true');
     expect(bridge).toContain('cancel-in-progress: true');
+  });
+});
+
+describe('review activation behavior', () => {
+  const env = { ACTIVATION_RUN_ID: '123', REPOSITORY_OWNER: 'owner', GITHUB_REPOSITORY: 'owner/repo' };
+  const expectedSha = 'a'.repeat(40);
+  const activation = {
+    id: 123, path: BRIDGE_WORKFLOW_PATH, event: 'pull_request_review',
+    status: 'completed', run_attempt: 1, actor: { login: 'owner' },
+    triggering_actor: { login: 'owner' }, repository: { full_name: 'owner/repo' },
+    head_repository: { full_name: 'owner/repo' }, head_sha: 'b'.repeat(40),
+    pull_requests: [{ number: 42, head: { sha: expectedSha } }],
+  };
+  const check = (overrides = {}) => assertBridgeActivation({
+    activation: { ...activation, ...overrides }, env, authorityPr: '42', expectedSha,
+  });
+  it('accepts a review run with synthetic merge SHA and exact PR head', () => {
+    expect(check()).toBe(true);
+  });
+  it('rejects an unrelated event', () => {
+    expect(() => check({ event: 'push' })).toThrow('Activation event');
+  });
+  it('rejects a non-founder actor', () => {
+    expect(() => check({ actor: { login: 'other' } })).toThrow('Activation actor');
+  });
+  it('rejects a mismatched PR head', () => {
+    expect(() => check({ pull_requests: [{ number: 42, head: { sha: 'c'.repeat(40) } }] })).toThrow('Activation PR/head');
+  });
+  it('rejects rerun activation', () => {
+    expect(() => check({ run_attempt: 2 })).toThrow('Activation reruns');
+  });
+  it('requires exact workflow SHA for legacy pull_request activation', () => {
+    expect(() => check({ event: 'pull_request' })).toThrow('Activation exact head');
   });
 });
