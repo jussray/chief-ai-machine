@@ -58,9 +58,24 @@ function inferCat(text) {
   return 'research';
 }
 
+// Preserve explicit task intent while treating standalone mode annotations as metadata.
+function explicitControlIntent(text) {
+  const request = String(text || '').trim().replace(/^(?:\/(?:goalfix|ultrathink|truthmode|confess|redteam|attackten|lindymode|ooda|proofmode|l99)\s+)+/i, '');
+  if (/^(?:please\s+)?(?:red\s+team|redteam)\s+(?:this|the|my|our|your|an?)\b/i.test(request)
+    || /^(?:please\s+)?(?:perform|conduct|run)\s+(?:an?\s+)?red\s+team\s+(?:review|assessment|exercise|analysis|test)\b/i.test(request)) return 'redteam';
+  if (/^(?:please\s+)?(?:use|apply|follow|run)\s+(?:the\s+)?ooda(?:\s+loop)?\s+(?:to|on|for)\b/i.test(request)) return 'strategy';
+  return null;
+}
+
 export function selectFreestylePrompt(PROMPTS, rawText, platforms) {
   const text = stripProtectedControlTokens(rawText);
   const selectedPlatforms = Array.isArray(platforms) ? platforms : [];
+  const explicitCategory = explicitControlIntent(rawText);
+  if (explicitCategory) {
+    const explicitPrompt = PROMPTS.find(prompt =>
+      prompt.cat === explicitCategory && prompt.platforms?.some(platform => selectedPlatforms.includes(platform)));
+    if (explicitPrompt) return explicitPrompt;
+  }
 
   for (const route of GOALFIX_FREESTYLE_ROUTES) {
     if (!route.pattern.test(text)) continue;

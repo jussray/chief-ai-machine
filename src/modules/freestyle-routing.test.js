@@ -33,3 +33,22 @@ describe('Freestyle protected control-mode routing', () => {
       .toBe('strategy-prompt');
   });
 });
+
+describe('Freestyle explicit natural-language mode intent', () => {
+  const candidates = [
+    { id: 'research-prompt', cat: 'research', platforms: ['chatgpt'] },
+    { id: 'shipping-prompt', cat: 'shipping', platforms: ['chatgpt'] },
+    ...PROMPTS,
+  ];
+
+  it.each([
+    ['Red team this authentication flow', 'redteam-prompt'],
+    ['Use OODA to evaluate this decision', 'strategy-prompt'],
+    ['/goalfix Please apply OODA to our launch decision', 'strategy-prompt'],
+    ['Conduct a red team review of our launch', 'redteam-prompt'],
+    ['Review this authentication flow /redteam', 'research-prompt'],
+    ['/goalfix proofmode OODA L99', 'research-prompt'],
+  ])('routes %s to %s without conflating metadata and intent', (request, expected) => {
+    expect(selectFreestylePrompt(candidates, request, ['chatgpt']).id).toBe(expected);
+  });
+});
