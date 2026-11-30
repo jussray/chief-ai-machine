@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { URL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { assertBridgeActivation, BRIDGE_WORKFLOW_PATH } from '../scripts/proofmode-production-authority.mjs';
+import { assertAuthoritySnapshot, assertBridgeActivation, BRIDGE_WORKFLOW_PATH } from '../scripts/proofmode-production-authority.mjs';
 
 const workflow = readFileSync(
   new URL('../.github/workflows/proofmode-production-playwright.yml', import.meta.url),
@@ -181,5 +181,43 @@ describe('review activation behavior', () => {
   });
   it('requires exact workflow SHA for legacy pull_request activation', () => {
     expect(() => check({ event: 'pull_request' })).toThrow('Activation exact head');
+  });
+});
+
+
+describe('one-shot founder verbal authorization', () => {
+  const expectedSha = 'd'.repeat(40);
+  const env = {
+    EXPECTED_HEAD_SHA: expectedSha,
+    REPOSITORY_OWNER: 'owner',
+    GITHUB_REPOSITORY: 'owner/repo',
+    GITHUB_ACTOR: 'owner',
+    TRIGGERING_ACTOR: 'owner',
+    GITHUB_RUN_ATTEMPT: '1',
+    AUTHORIZE_PRODUCTION: 'true',
+    AUTHORITY_PR: '42',
+    AUTHORITY_RECEIPT: 'founder-verbal-authorization',
+  };
+  const pr = {
+    number: 42, state: 'open', user: { login: 'owner' },
+    head: { sha: expectedSha, repo: { full_name: 'owner/repo' } },
+  };
+  it('returns a structured receipt bound to the exact head', () => {
+    expect(assertAuthoritySnapshot({ pr, env })).toEqual({
+      expectedSha,
+      authorityPr: '42',
+      authorityReceipt: 'founder-verbal-authorization',
+      consumedMarker: '<!-- proofmode-production-authority-consumed:v1 receipt=founder-verbal-authorization sha=' + expectedSha + ' -->',
+      authenticatedBy: 'direct-founder',
+    });
+  });
+  it('rejects a previously consumed verbal receipt on the same head', () => {
+    const marker = '<!-- proofmode-production-authority-consumed:v1 receipt=founder-verbal-authorization sha=' + expectedSha + ' -->';
+    expect(() => assertAuthoritySnapshot({ pr, env, comments: [{ body: marker }] }))
+      .toThrow('Authority receipt has already been consumed');
+  });
+  it('does not accept bridge-only verbal authorization', () => {
+    expect(() => assertAuthoritySnapshot({ pr, env: { ...env, GITHUB_ACTOR: 'other' } }))
+      .toThrow('Execution is not authenticated by founder actor or founder bridge activation');
   });
 });
