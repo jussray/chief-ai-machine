@@ -37,7 +37,18 @@ export async function verifyProtectedReceipt(env, fetchImpl=globalThis.fetch) {
     const id=c.details_url.slice(prefix.length),run=await read('/actions/runs/'+id);
     if(String(run.id)===id&&run.workflow_id===workflow.id&&run.event==='workflow_dispatch'&&
       run.head_branch==='main'&&run.head_sha===main&&run.run_attempt===1&&run.status==='completed'&&
-      run.conclusion==='success'&&run.actor?.login===owner&&run.triggering_actor?.login===owner)return true;
+      run.conclusion==='success'&&run.actor?.login===owner&&run.triggering_actor?.login===owner){
+      // The Actions API binds this artifact to the authenticated workflow run.
+      // A check writer cannot substitute a successful proof for a different candidate.
+      const listing=await read('/actions/runs/'+id+'/artifacts?per_page=100');
+      const name='proofmode-protected-safe-'+head+'-'+versions[0];
+      const matches=(listing.artifacts||[]).filter(a=>a.name===name);
+      if(matches.length!==1)continue;
+      const a=matches[0];
+      if(Number.isSafeInteger(a.id)&&a.id>0&&a.expired===false&&
+        Number.isSafeInteger(a.size_in_bytes)&&a.size_in_bytes>0&&
+        (!a.workflow_run||String(a.workflow_run.id)===id))return true;
+    }
   }
   throw Error('No completed founder-authorized exact-head ProofMode receipt');
 }

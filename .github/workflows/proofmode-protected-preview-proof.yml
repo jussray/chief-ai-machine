@@ -33,6 +33,7 @@ jobs:
     outputs:
       preview: ${{ steps.bind.outputs.preview_origin }}
       branch: ${{ steps.bind.outputs.candidate_branch }}
+      version: ${{ steps.bind.outputs.provider_version_id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -90,13 +91,24 @@ jobs:
           });
           EOF
           npx --no-install playwright test --config=playwright.protected-proofmode.config.mjs
-      - name: Retain redacted test result
-        if: always()
+      - name: Require complete successful redacted MCP receipt
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const receipt=JSON.parse(readFileSync('artifacts/proofmode-protected-safe.json','utf8'));
+          if(receipt.schema!=='proofmode-safe-playwright-receipt/v1'||
+            receipt.expectedHeadSha!==process.env.EXPECTED_HEAD_SHA||receipt.status!=='passed'||
+            !Array.isArray(receipt.tests)||receipt.tests.length<4||
+            !receipt.tests.every(t=>t.expectedStatus==='passed'&&Array.isArray(t.attempts)&&
+              t.attempts.length===1&&t.attempts[0].status==='passed'))throw Error('Incomplete MCP proof receipt');
+          NODE
+      - name: Retain exact-subject successful redacted proof
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
-          name: proofmode-protected-safe
+          name: proofmode-protected-safe-${{ inputs.expected_head_sha }}-${{ needs.admission.outputs.version }}
           path: artifacts/proofmode-protected-safe.json
-          if-no-files-found: warn
+          if-no-files-found: error
+          retention-days: 14
   publish:
     needs: [admission, proof]
     if: needs.proof.result == 'success'
