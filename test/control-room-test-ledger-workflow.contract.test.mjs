@@ -150,7 +150,8 @@ describe('Control Room Test Ledger workflow contract', () => {
     // Workflows that can also be founder-dispatched may hold Access secrets only
     // behind a workflow_dispatch gate (founder decision 2026-11-18); a
     // pull_request candidate run always resolves them to ''.
-    for (const dispatchableWorkflow of [capability, proofmode]) {
+    expect(proofmode).not.toContain('secrets.CLOUDFLARE_ACCESS_CLIENT_');
+    for (const dispatchableWorkflow of [capability]) {
       expect(dispatchableWorkflow).not.toMatch(/CLOUDFLARE_ACCESS_CLIENT_(?:ID|SECRET): \$\{\{ secrets\./);
       expect(dispatchableWorkflow).toContain("CLOUDFLARE_ACCESS_CLIENT_ID: ${{ github.event_name == 'workflow_dispatch' && secrets.CLOUDFLARE_ACCESS_CLIENT_ID || '' }}");
       expect(dispatchableWorkflow).toContain("CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ github.event_name == 'workflow_dispatch' && secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET || '' }}");

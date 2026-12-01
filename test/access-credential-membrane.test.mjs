@@ -54,8 +54,8 @@ describe('Cloudflare Access credential membrane', () => {
         expect(workflow.split(GATED_ID).length - 1).toBe(2);
         expect(workflow.split(GATED_SECRET).length - 1).toBe(2);
       } else {
-        expect(topLevel).toContain(GATED_ID);
-        expect(topLevel).toContain(GATED_SECRET);
+        expect(workflow).not.toContain('secrets.CLOUDFLARE_ACCESS_CLIENT_');
+        expect(workflow).toContain('node scripts/proofmode-protected-receipt.mjs');
       }
       expect(workflow.match(UNGATED) || []).toHaveLength(0);
 
