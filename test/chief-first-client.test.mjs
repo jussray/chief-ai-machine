@@ -43,6 +43,22 @@ test('cross-origin writes are rejected before provider access',async()=>{
  const r=await handleAccount(post('/account/request-code','email=a%40example.com&mode=login',false,'https://example.com'),env,fixture());
  expect(r.status).toBe(403);
 });
+test('closed signup tells visitors enrollment is unavailable before they enter an email',async()=>{
+ const noProvider=()=>{throw Error('NO_PROVIDER_CALL');};
+ const closed=await handleAccount(get('/signup'),env,noProvider);
+ expect(closed.status).toBe(403);
+ expect(closed.headers.get('X-Robots-Tag')).toContain('noindex');
+ const body=await closed.text();
+ expect(body).toContain('Registration not open');
+ expect(body).toContain('href="/login"');
+ expect(body).not.toContain('name="mode" value="signup"');
+ const login=await handleAccount(get('/login'),env,noProvider);
+ expect(login.status).toBe(200);
+ expect(await login.text()).toContain('name="mode" value="login"');
+ const open=await handleAccount(get('/signup'),{...env,CHIEF_PUBLIC_SIGNUP_ENABLED:'true'},noProvider);
+ expect(open.status).toBe(200);
+ expect(await open.text()).toContain('name="mode" value="signup"');
+});
 test('public registration is disabled in founder pilot',async()=>{
  const r=await handleAccount(post('/account/request-code','email=a%40example.com&mode=signup'),env,fixture());
  expect(r.status).toBe(403);
