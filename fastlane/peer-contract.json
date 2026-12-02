@@ -1,0 +1,38 @@
+{
+  "kind": "FASTLANE_PEER_CONTRACT_V1",
+  "target": "Chief",
+  "scope": "RECOMMENDATIONS_ONLY",
+  "purpose": "reasoning and capability selection",
+  "behavior": "Use aggregate stage for reasoning review; do not grant action authority.",
+  "accepted_input": "FASTLANE_PEER_PROJECTION_V1",
+  "trust_boundary": "Private authenticated receiver; projection alone is not authentication",
+  "allowed_fields": [
+    "kind",
+    "target",
+    "scope",
+    "stage",
+    "counts",
+    "external_execution",
+    "verified",
+    "publication_approved"
+  ],
+  "required_flags": {
+    "external_execution": false,
+    "verified": false,
+    "publication_approved": false
+  },
+  "raw_payload_allowed": false,
+  "automatic_publication": false,
+  "external_execution": false,
+  "activation": {
+    "enabled": false,
+    "state": "REVIEW_CANDIDATE",
+    "requires": [
+      "native consumer wiring",
+      "exact-head CI",
+      "authenticated integration test",
+      "release approval",
+      "live readback"
+    ]
+  }
+}
