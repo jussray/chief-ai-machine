@@ -43,6 +43,22 @@ test('cross-origin writes are rejected before provider access',async()=>{
  const r=await handleAccount(post('/account/request-code','email=a%40example.com&mode=login',false,'https://example.com'),env,fixture());
  expect(r.status).toBe(403);
 });
+test('closed signup tells visitors enrollment is unavailable before they enter an email',async()=>{
+ const noProvider=()=>{throw Error('NO_PROVIDER_CALL');};
+ const closed=await handleAccount(get('/signup'),env,noProvider);
+ expect(closed.status).toBe(403);
+ expect(closed.headers.get('X-Robots-Tag')).toContain('noindex');
+ const body=await closed.text();
+ expect(body).toContain('Registration not open');
+ expect(body).toContain('href="/login"');
+ expect(body).not.toContain('name="mode" value="signup"');
+ const login=await handleAccount(get('/login'),env,noProvider);
+ expect(login.status).toBe(200);
+ expect(await login.text()).toContain('name="mode" value="login"');
+ const open=await handleAccount(get('/signup'),{...env,CHIEF_PUBLIC_SIGNUP_ENABLED:'true'},noProvider);
+ expect(open.status).toBe(200);
+ expect(await open.text()).toContain('name="mode" value="signup"');
+});
 test('public registration is disabled in founder pilot',async()=>{
  const r=await handleAccount(post('/account/request-code','email=a%40example.com&mode=signup'),env,fixture());
  expect(r.status).toBe(403);
@@ -87,5 +103,13 @@ test('sitemap excludes private and fragment URLs',()=>{
  const robots=readFileSync(new URL('../robots.txt',import.meta.url),'utf8');
  expect(robots).toContain('Disallow: /account/');
  expect(robots).toContain('Disallow: /app');
- expect(robots.match(/User-agent:/g)).toHaveLength(1);
+ const groups=robots.split(/\n\s*\n/).map(group=>group.split('\n').map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'))).filter(group=>group.some(line=>line.startsWith('User-agent:')));
+ const wildcard=groups.filter(group=>group.includes('User-agent: *'));
+ expect(wildcard).toHaveLength(1);
+ expect(wildcard[0]).toContain('Disallow: /');
+ expect(wildcard[0].filter(line=>line.startsWith('Allow:')).sort()).toEqual(['Allow: /$','Allow: /llms.txt$','Allow: /robots.txt$','Allow: /sitemap.xml$'].sort());
+ for(const bot of ['GPTBot','ClaudeBot','Google-Extended','CCBot','anthropic-ai','Bytespider','Applebot-Extended']) {
+  const group=groups.filter(lines=>lines.includes('User-agent: '+bot));
+  expect(group).toEqual([['User-agent: '+bot,'Disallow: /']]);
+ }
 });
