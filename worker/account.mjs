@@ -50,6 +50,7 @@ export async function handleAccount(request,env,fetchImpl=fetch){
  if(request.method!==(isPost?'POST':'GET'))return page('Method not allowed','',405);
  if(isPost&&request.headers.get('origin')!==ORIGIN)return page('Request rejected','',403);
  try{
+  if(p==='/signup'&&env.CHIEF_PUBLIC_SIGNUP_ENABLED!=='true')return page('Registration not open','<a href="/login">Sign in</a>',403);
   if(p==='/login'||p==='/signup')return form(p.slice(1));
   if(p==='/account/request-code'||p==='/account/verify'){
    if(!request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded'))return page('Invalid request','',415);
