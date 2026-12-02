@@ -2,6 +2,13 @@
 import { workspaceAction } from './workspace.mjs';
 import { accountScene, accountPresence, accountSceneCss, accountPageCss } from './account-visual.mjs';
 const ORIGIN='https://chief.foundercontrolroom.org';
+const STANDALONE_ORIGIN='https://chief.jussco.company';
+// Exactly one deployment-owned origin. Preserve the legacy default until an approved migration.
+export function selectedAccountOrigin(env) {
+ const configured=env?.CHIEF_ACCOUNT_ORIGIN;
+ if(configured===undefined)return ORIGIN;
+ return configured===ORIGIN||configured===STANDALONE_ORIGIN?configured:null;
+}
 const COOKIE='__Host-chief_session';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN=/^[\w-]+\.[\w-]+\.[\w-]+$/;
@@ -41,14 +48,15 @@ function codeForm(email){return page('Verification code','<p>If the address is e
 const validEmail=email=>typeof email==='string'&&email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 export async function handleAccount(request,env,fetchImpl=fetch){
  const url=new URL(request.url);
- if(url.origin!==ORIGIN||!accountPaths.has(url.pathname))return page('Not found','',404);
+ const origin=selectedAccountOrigin(env);
+ if(!origin||url.origin!==origin||!accountPaths.has(url.pathname))return page('Not found','',404);
  // Explicit activation is required after identity, delivery and tenant isolation proof.
  if(env?.CHIEF_ACCOUNTS_ENABLED!=='true')return page('Account service unavailable','<p>CHIEF account service is not activated.</p>',503);
  const c=config(env);
  if(!c)return page('Account service unavailable','<p>CHIEF account service has not been configured.</p>',503);
  const p=url.pathname;const isPost=p.startsWith('/account/')&&p!=='/account/me';
  if(request.method!==(isPost?'POST':'GET'))return page('Method not allowed','',405);
- if(isPost&&request.headers.get('origin')!==ORIGIN)return page('Request rejected','',403);
+ if(isPost&&request.headers.get('origin')!==origin)return page('Request rejected','',403);
  try{
   if(p==='/signup'&&env.CHIEF_PUBLIC_SIGNUP_ENABLED!=='true')return page('Registration not open','<a href="/login">Sign in</a>',403);
   if(p==='/login'||p==='/signup')return form(p.slice(1));
