@@ -5,11 +5,15 @@ on:
     paths:
       - 'front-door/standalone/**'
       - 'discovery/standalone-surface-preview.test.mjs'
+      - 'discovery/account-canonical-origin.test.mjs'
+      - 'worker/account.mjs'
       - '.github/workflows/independent-chief-surface-preview.yml'
   pull_request:
     paths:
       - 'front-door/standalone/**'
       - 'discovery/standalone-surface-preview.test.mjs'
+      - 'discovery/account-canonical-origin.test.mjs'
+      - 'worker/account.mjs'
       - '.github/workflows/independent-chief-surface-preview.yml'
 permissions:
   contents: read
@@ -24,7 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test discovery/standalone-surface-preview.test.mjs
+      - run: node --test discovery/standalone-surface-preview.test.mjs discovery/account-canonical-origin.test.mjs
       - name: Ensure preview has no production routes
         run: |
           node --input-type=module <<'NODE'
