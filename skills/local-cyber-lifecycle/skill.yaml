@@ -1,0 +1,5 @@
+name: "local_cyber_lifecycle"
+title: "Local cyber lifecycle"
+description: "Run the Juss and Co security lifecycle for a change, release or finding, from portfolio inventory through defensive review, assessment, scrutiny, remediation, prioritization, governed workflow, the FCR authorization gate, CI/CD, independent verification and recovery validation, ending in the evidence ledger. Use for any ecosystem change that needs the full gate chain rather than a single check."
+category: "Work and knowledge"
+include_in_prompt: true

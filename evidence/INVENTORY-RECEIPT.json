@@ -1,0 +1,11 @@
+{
+  "application": "chief-ai-machine",
+  "repository": "jussray/chief-ai-machine",
+  "commitSHA": "9f0f9239c66504a49649db215f1b7896d573b52c",
+  "criterion": "Ecosystem onboarding inventory: repository inventoried at an exact head with root structure and component presence read from the portfolio audit matrix; staged export set generated from the house skill sources.",
+  "observedAt": "2026-12-02T13:32:47Z",
+  "evidenceHash": "a7db5691b006d97ebef0a3922fb0b45193814b9c0f7b7906a2f48781902f9966",
+  "evidenceSource": "Portfolio audit lane matrix (matrix-re-audit.json) \u2014 GitHub connector readbacks at the named head; exact payload preserved in matrix-re-audit.json",
+  "status": "VERIFIED",
+  "authorizationGranted": false
+}
