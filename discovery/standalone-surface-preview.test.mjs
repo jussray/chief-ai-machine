@@ -1,0 +1,5 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {identity,page,describeResponse} from '../front-door/standalone/worker.mjs';
+function checks(fn,id,html){const a=(x,m)=>{if(!x)throw Error(m)};const root='https://chief.jussco.company/';a(id.name==="Chief AI Machine"&&id.owner==="jussray/chief-ai-machine"&&id.authority==='none','identity');a(html.includes('rel="canonical" href="'+root+'"'),'canonical');a(html.includes('noindex,nofollow'),'unpublished preview');a(fn({url:root,method:'GET'}).status===200,'root');a(fn({url:root,method:'HEAD'}).body===null,'HEAD');a(fn({url:root+'api/status',method:'GET'}).status===404,'no private api');a(fn({url:root,method:'POST'}).status===405,'no writes');a(fn({url:'https://chief.foundercontrolroom.org/',method:'GET'}).status===404,'peer host isolation');a(fn({url:root+'?code=example',method:'GET'}).status===404,'no callback capture');return 9;}
+test('candidate surface identity and request boundary',()=>assert.equal(checks(describeResponse,identity,page),9));
