@@ -1,0 +1,65 @@
+name: Chief Mobile Readiness
+
+on:
+  push:
+    branches:
+      - feat/chief-native-account-20261203
+      - main
+    paths:
+      - mobile/**
+      - worker/account.mjs
+      - worker/mobile-account.mjs
+      - worker/workspace.mjs
+      - .github/workflows/chief-mobile-readiness.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - mobile/**
+      - worker/account.mjs
+      - worker/mobile-account.mjs
+      - worker/workspace.mjs
+      - .github/workflows/chief-mobile-readiness.yml
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  CI: 'true'
+  EXPO_NO_TELEMETRY: '1'
+
+jobs:
+  mobile-contract-and-export:
+    name: Chief native contracts and unsigned exports
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install upstream Git security release before checkout
+        uses: jussray/founder-control-room/.github/actions/refresh-git-security@0a739664e85443fb79cfe58202e2eea6ce01d7ff
+      - name: Check out exact candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.EXPECTED_HEAD_SHA }}
+          persist-credentials: false
+      - name: Verify exact candidate
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD_SHA"
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Run native account contracts
+        working-directory: mobile
+        run: npm run verify
+      - name: Install locked mobile dependencies
+        working-directory: mobile
+        run: npm ci
+      - name: Export unsigned Android bundle
+        working-directory: mobile
+        run: npm run export:android
+      - name: Export unsigned iOS bundle
+        working-directory: mobile
+        run: npm run export:ios
