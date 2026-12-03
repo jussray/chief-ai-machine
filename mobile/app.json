@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "Chief AI",
+    "slug": "chief-ai-mobile",
+    "scheme": "chiefai",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "updates": {"enabled": false},
+    "ios": {"supportsTablet": true, "bundleIdentifier": "com.jussray.chiefai", "buildNumber": "1"},
+    "android": {"package": "com.jussray.chiefai", "versionCode": 1},
+    "plugins": ["expo-router"]
+  }
+}
