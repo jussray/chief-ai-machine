@@ -54,9 +54,27 @@ jobs:
       - name: Run native account contracts
         working-directory: mobile
         run: npm run verify
+      # Only the isolated repair branch may generate a proposed lockfile.
+      # The build still requires that the resulting lockfile is committed.
+      - name: Generate candidate lockfile (repair branch only)
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/chief-native-account-20261203' }}
+        working-directory: mobile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Preserve proposed lockfile
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/chief-native-account-20261203' }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: chief-mobile-lockfile
+          path: mobile/package-lock.json
+          if-no-files-found: error
+      - name: Require committed lockfile
+        run: git diff --exit-code -- mobile/package-lock.json
       - name: Install locked mobile dependencies
         working-directory: mobile
         run: npm ci
+      - name: Check Expo SDK dependency compatibility
+        working-directory: mobile
+        run: npx --no-install expo install --check
       - name: Export unsigned Android bundle
         working-directory: mobile
         run: npm run export:android

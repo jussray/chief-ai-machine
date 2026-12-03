@@ -12,16 +12,17 @@
   },
   "dependencies": {
     "expo": "^57.0.17",
-    "expo-constants": "~57.0.19",
+    "expo-constants": "~57.0.25",
     "expo-haptics": "~57.0.3",
-    "expo-linking": "~57.0.11",
-    "expo-router": "~58.0.13",
+    "expo-linking": "~57.0.14",
+    "expo-router": "~57.0.32",
     "expo-status-bar": "~57.0.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",
     "react-native-safe-area-context": "~5.7.0",
-    "react-native-screens": "~4.26.0"
+    "react-native-screens": "~4.26.0",
+    "@expo/metro-runtime": "~57.0.19"
   },
   "devDependencies": {
     "@babel/core": "^7.24.0"
