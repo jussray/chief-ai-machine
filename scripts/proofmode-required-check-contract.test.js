@@ -58,7 +58,8 @@ describe('ProofMode required-check contract', () => {
     const unsafeId = 'CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}';
     const unsafeSecret = 'CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}';
 
-    for (const candidate of [workflow, capabilityWorkflow, governanceWorkflow]) {
+    expect(workflow).not.toContain('secrets.CLOUDFLARE_ACCESS_CLIENT_');
+    for (const candidate of [capabilityWorkflow, governanceWorkflow]) {
       expect(candidate).toContain(privilegedOnlyId);
       expect(candidate).toContain(privilegedOnlySecret);
       expect(candidate).not.toContain(unsafeId);

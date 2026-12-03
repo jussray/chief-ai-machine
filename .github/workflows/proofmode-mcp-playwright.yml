@@ -18,6 +18,7 @@ on:
 permissions:
   contents: read
   checks: read
+  actions: read
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -26,8 +27,6 @@ env:
   TRUSTED_EVALUATOR_SHA: ${{ github.sha }}
   MANUAL_BASE_URL: ${{ inputs.base_url || '' }}
   CLOUDFLARE_CHECK_APP_ID: '85455'
-  CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ github.event_name == 'workflow_dispatch' && secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET || '' }}
-  CLOUDFLARE_ACCESS_CLIENT_ID: ${{ github.event_name == 'workflow_dispatch' && secrets.CLOUDFLARE_ACCESS_CLIENT_ID || '' }}
 
 concurrency:
   group: proofmode-mcp-playwright-trusted-${{ github.event.pull_request.number || github.run_id }}
@@ -105,11 +104,12 @@ jobs:
           fi
 
       - name: Gate privileged manual proof to repository owner on main
-        if: github.event_name != 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+        if: github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
           set -euo pipefail
-          true
+          echo 'Use ProofMode Protected Preview Proof on trusted main for authenticated proof.' >&2
+          exit 1
 
       - name: Resolve authenticated exact-head Cloudflare preview
         if: steps.scope.outputs.changed == 'true'
@@ -161,7 +161,11 @@ jobs:
           exit 1
 
       - name: Verify direct exact-head runtime admission without candidate secrets
+        id: admission
         if: steps.scope.outputs.changed == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
         shell: bash
         run: |
           set -euo pipefail
@@ -176,31 +180,35 @@ jobs:
           redirect_host="$(node -e 'try{process.stdout.write(new URL(process.argv[1]).host)}catch{}' "$location")"
           printf 'Direct exact-head runtime admission failed. status=%s redirect_host=%s\n' "$status" "$redirect_host" >&2
           if printf '%s' "$redirect_host" | grep -Fq '.cloudflareaccess.com'; then
-            if [ "$GITHUB_EVENT_NAME" = 'workflow_dispatch' ] && [ -n "$CLOUDFLARE_ACCESS_CLIENT_ID" ]; then
+            if [ "$GITHUB_EVENT_NAME" = 'workflow_dispatch' ]; then
               printf 'Cloudflare Access rejected the configured service token for exact-head proof.\n' >&2
             else
               printf 'Cloudflare Access blocks candidate proof: privileged service auth is intentionally unavailable on pull_request. Long-lived Access credentials are intentionally withheld from candidate runtime.\n' >&2
+              if node scripts/proofmode-protected-receipt.mjs; then
+                echo 'protected_receipt=true' >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
             fi
           fi
           exit 1
 
       - name: Set up Node from trusted evaluator
-        if: steps.scope.outputs.changed == 'true'
+        if: steps.scope.outputs.changed == 'true' && steps.admission.outputs.protected_receipt != 'true'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version: '24'
           cache: npm
 
       - name: Install trusted locked dependencies
-        if: steps.scope.outputs.changed == 'true'
+        if: steps.scope.outputs.changed == 'true' && steps.admission.outputs.protected_receipt != 'true'
         run: npm ci
 
       - name: Install trusted Chromium
-        if: steps.scope.outputs.changed == 'true'
+        if: steps.scope.outputs.changed == 'true' && steps.admission.outputs.protected_receipt != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Run trusted live ProofMode and asset-boundary Playwright proof
-        if: steps.scope.outputs.changed == 'true'
+        if: steps.scope.outputs.changed == 'true' && steps.admission.outputs.protected_receipt != 'true'
         env:
           PLAYWRIGHT_HTML_OPEN: never
         shell: bash
@@ -221,7 +229,7 @@ jobs:
           npx playwright test --config=playwright.proofmode-mcp.config.mjs
 
       - name: Retain credential-safe Playwright outcome receipt
-        if: always() && steps.scope.outputs.changed == 'true'
+        if: always() && steps.scope.outputs.changed == 'true' && steps.admission.outputs.protected_receipt != 'true'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: proofmode-mcp-safe-${{ env.EXPECTED_HEAD_SHA }}

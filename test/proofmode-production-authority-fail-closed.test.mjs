@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { assertAuthoritySnapshot, loadAuthoritySnapshot } from '../scripts/proofmode-production-authority.mjs';
+import { assertAuthoritySnapshot, loadAuthoritySnapshot, consumptionMarker } from '../scripts/proofmode-production-authority.mjs';
 
 const sha = 'a'.repeat(40);
 const env = {
@@ -34,7 +34,17 @@ test('verbal founder authorization skips review lookup but still loads current P
 });
 
 test('direct founder verbal authorization is accepted only at the exact current head', () => {
-  assert.equal(assertAuthoritySnapshot(snapshot), true);
+  const receipt = assertAuthoritySnapshot(snapshot);
+  assert.deepEqual(receipt, {
+    expectedSha: sha,
+    authorityPr: '145',
+    authorityReceipt: 'founder-verbal-authorization',
+    consumedMarker: consumptionMarker('founder-verbal-authorization', sha),
+    authenticatedBy: 'direct-founder',
+  });
+  assert.throws(() => assertAuthoritySnapshot({
+    ...snapshot, comments: [{ body: receipt.consumedMarker }],
+  }), /already been consumed/);
 });
 test('wrong actor fails closed', () => {
   assert.throws(() => assertAuthoritySnapshot({
