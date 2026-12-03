@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { handleMobileAccount } from '../../worker/mobile-account.mjs';
+const origin='https://chief.foundercontrolroom.org';
+const founder={id:'one',role:'founder'}, member={id:'two',role:'member'};
+const env={CHIEF_ACCOUNTS_ENABLED:'true',CHIEF_MOBILE_READ_ENABLED:'true'};
+const req=(path='/account/mobile/records',token='a.b.c',method='GET',host=origin)=>new Request(host+path,{method,headers:token?{Authorization:`Bearer ${token}`}:{}});
+function fixture(identity=founder,rows=[{owner_id:'one',record_key:'goal',kind:'objective',title:'Goal',detail:'Plan',classification:'proposed'}]){const calls=[];return {calls,deps:{verify:async token=>{calls.push(['verify',token]);return identity},records:async(token,id)=>{calls.push(['records',token,id]);return rows}}};}
+test('disabled route never calls identity or storage',async()=>{const f=fixture();assert.equal((await handleMobileAccount(req(),{},f.deps)).status,503);assert.deepEqual(f.calls,[])});
+test('wrong host, method or route cannot read records',async()=>{const f=fixture();for(const r of [req(undefined,undefined,'POST'),req(undefined,undefined,'GET','https://chief.jussco.company'),req('/account/mobile/other')])assert.notEqual((await handleMobileAccount(r,env,f.deps)).status,200);assert.deepEqual(f.calls,[])});
+test('missing or malformed bearer is denied',async()=>{const f=fixture();for(const token of ['', 'not-a-jwt'])assert.equal((await handleMobileAccount(req(undefined,token),env,f.deps)).status,401);assert.deepEqual(f.calls,[])});
+test('invalid identity never reads data',async()=>{const f=fixture(null);assert.equal((await handleMobileAccount(req(),env,f.deps)).status,401);assert.deepEqual(f.calls,[['verify','a.b.c']])});
+test('closed enrollment denies member before data access',async()=>{const f=fixture(member);assert.equal((await handleMobileAccount(req(),env,f.deps)).status,403);assert.equal(f.calls.length,1)});
+test('founder reads exact identity records with no-store and no execution authority',async()=>{const f=fixture();const r=await handleMobileAccount(req(),env,f.deps);assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'private, no-store');const j=await r.json();assert.equal(j.records[0].title,'Goal');assert.equal(j.executionAuthorized,false);assert.deepEqual(f.calls,[['verify','a.b.c'],['records','a.b.c',founder]])});
+test('foreign tenant row fails closed without leaking data',async()=>{const f=fixture(founder,[{owner_id:'other',title:'private foreign data'}]);const r=await handleMobileAccount(req(),env,f.deps);assert.equal(r.status,503);assert.doesNotMatch(await r.text(),/private foreign data/)});
+test('provider errors stay generic',async()=>{const f=fixture();f.deps.verify=async()=>{throw Error('private provider token')};const r=await handleMobileAccount(req(),env,f.deps);assert.equal(r.status,503);assert.doesNotMatch(await r.text(),/private provider token/)});
+test('admitted member can read only own records',async()=>{const f=fixture(member,[{owner_id:'two',record_key:'note',kind:'knowledge',title:'Note',detail:'Own note',classification:'user_reported'}]);const r=await handleMobileAccount(req(),{...env,CHIEF_PUBLIC_SIGNUP_ENABLED:'true'},f.deps);assert.equal(r.status,200);const j=await r.json();assert.equal(j.role,'member');assert.equal(j.records[0].title,'Note');assert.equal('owner_id' in j.records[0],false)});
+test('query injection cannot alter the tenant selection',async()=>{const f=fixture();assert.equal((await handleMobileAccount(req('/account/mobile/records?owner_id=other'),env,f.deps)).status,404);assert.deepEqual(f.calls,[])});

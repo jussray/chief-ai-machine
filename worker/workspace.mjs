@@ -21,6 +21,7 @@ async function data(c,token,identity,fetchImpl,rows){
   if(!Array.isArray(records)||records.some(r=>!r||r.owner_id!==identity.id||!kinds.has(r.kind)||r.classification!==kinds.get(r.kind)||typeof r.title!=='string'||typeof r.detail!=='string'))throw Error('WORKSPACE_BOUNDARY_INVALID');
   return records;
 }
+export function readMobileWorkspaceRecords(c,token,identity,fetchImpl){return data(c,token,identity,fetchImpl);}
 function record(identity,key,kind,title,detail){return {owner_id:identity.id,record_key:key,kind,title,detail,classification:kinds.get(kind)};}
 export async function workspaceAction(path,request,c,token,identity,fetchImpl){
   if(path==='/account/council')return synthesizeAccountCouncil(request,identity);

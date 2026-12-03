@@ -1,5 +1,6 @@
 /* global URL, Response, fetch, URLSearchParams */
-import { workspaceAction } from './workspace.mjs';
+import { workspaceAction, readMobileWorkspaceRecords } from './workspace.mjs';
+import { handleMobileAccount } from './mobile-account.mjs';
 import { accountScene, accountPresence, accountSceneCss, accountPageCss } from './account-visual.mjs';
 const ORIGIN='https://chief.foundercontrolroom.org';
 const COOKIE='__Host-chief_session';
@@ -41,6 +42,13 @@ function codeForm(email){return page('Verification code','<p>If the address is e
 const validEmail=email=>typeof email==='string'&&email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 export async function handleAccount(request,env,fetchImpl=fetch){
  const url=new URL(request.url);
+ if(url.pathname==='/account/mobile/records'){
+  const c=config(env);
+  return handleMobileAccount(request,env,{
+   verify:token=>{if(!c)throw Error('IDENTITY_PROVIDER_UNAVAILABLE');return verifyIdentity(c,token,env,fetchImpl);},
+   records:(token,identity)=>readMobileWorkspaceRecords(c,token,identity,fetchImpl),
+  });
+ }
  if(url.origin!==ORIGIN||!accountPaths.has(url.pathname))return page('Not found','',404);
  // Explicit activation is required after identity, delivery and tenant isolation proof.
  if(env?.CHIEF_ACCOUNTS_ENABLED!=='true')return page('Account service unavailable','<p>CHIEF account service is not activated.</p>',503);
