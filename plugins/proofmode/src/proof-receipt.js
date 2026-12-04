@@ -94,7 +94,7 @@ export function createProofModeReceipt(report, options = {}) {
       {
         type: 'repository_snapshot',
         name: 'ProofMode GitHub repository evidence collected',
-        state: 'verified',
+        state: report.repositoryIdentityVerified === false ? 'unknown' : 'verified',
         ...(typeof report.repositoryUrl === 'string' ? { ref: report.repositoryUrl } : {}),
       },
       ...layerEvidence(report),
