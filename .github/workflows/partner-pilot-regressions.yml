@@ -1,0 +1,26 @@
+name: Partner pilot regressions
+on:
+  pull_request:
+    paths:
+      - 'partner-pilot/**'
+      - '.github/workflows/partner-pilot-regressions.yml'
+  push:
+    branches:
+      - 'feat/partner-pilot-foundations-*'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact candidate and run focused tests
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          node --version
+          node --test partner-pilot/partner-pilot.test.mjs
