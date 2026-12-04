@@ -1,3 +1,6 @@
+import process from 'node:process';
+import { Buffer } from 'node:buffer';
+import console from 'node:console';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
