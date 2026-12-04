@@ -31,3 +31,15 @@ test('pins README lookup to resolved commit for moving branch', async () => {
   };
   assert.equal((await loadPublicRepositoryEvidence({ ...request, ref: 'main' }, { fetchImpl })).headSha, SHA);
 });
+
+test('archive without canonical metadata cannot certify the requested repository', async () => {
+  const { classifyRepositoryEvidence } = await import('../plugins/proofmode/src/audit.js');
+  const { createProofModeReceipt } = await import('../plugins/proofmode/src/proof-receipt.js');
+  const report = classifyRepositoryEvidence({ owner: request.owner, repo: request.repo, ref: SHA, headSha: SHA, repositoryIdentityVerified: false, readme: 'production ready', paths: ['package.json', 'src/a.js', 'src/b.js', 'src/c.js'] });
+  assert.equal(report.readiness, 'evidence_incomplete');
+  assert.equal(report.repositoryIdentityVerified, false);
+  assert.ok(report.layers.every(layer => layer.state === 'not_proven'));
+  const receipt = createProofModeReceipt(report, { receiptId: '11111111-1111-4111-8111-111111111111', issuedAt: '2026-12-04T00:00:00.000Z' });
+  assert.equal(receipt.state, 'unknown');
+  assert.equal(receipt.evidence.find(item => item.type === 'repository_snapshot').state, 'unknown');
+});
