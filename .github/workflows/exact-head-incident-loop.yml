@@ -15,6 +15,10 @@ on:
         description: Exact current 40-character PR head SHA
         required: true
         type: string
+      provider_check_id:
+        description: Optional exact Cloudflare GitHub check run ID
+        required: false
+        type: string
 permissions:
   contents: read
   checks: read
@@ -31,7 +35,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24'
-      - run: node --test scripts/control-room/incident-loop.test.mjs
+      - run: node --test scripts/control-room/incident-loop.test.mjs scripts/control-room/provider-recovery.test.mjs
   observe:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: contract
@@ -54,5 +58,32 @@ jobs:
         with:
           name: incident-loop-${{ github.run_id }}-${{ github.run_attempt }}
           path: test-results/incident-loop.json
+          if-no-files-found: error
+          retention-days: 30
+  provider:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.provider_check_id != ''
+    needs: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node scripts/control-room/observe-provider-recovery.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CF_ACCOUNT_ID: 9b59861bd1747cf7525571b4c51d2aa0
+          CF_API_TOKEN: ${{ secrets.CHIEF_CLOUDFLARE_BUILDS_USER_TOKEN }}
+          INCIDENT_PR: ${{ inputs.pr }}
+          INCIDENT_HEAD: ${{ inputs.head }}
+          INCIDENT_CHECK_ID: ${{ inputs.provider_check_id }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: provider-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/provider-recovery.json
           if-no-files-found: error
           retention-days: 30
