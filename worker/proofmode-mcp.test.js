@@ -218,6 +218,32 @@ describe('ProofMode MCP transport', () => {
     expect(providerCalls).toBe(0);
   });
 
+  it('rejects out-of-schema documentation input before any Context7 request', async () => {
+    let providerCalls = 0;
+    const deps = {
+      loadPublicRepositoryEvidence: async () => evidenceFixture(),
+      classifyRepositoryEvidence: classifier,
+      queryContext7Documentation: async () => {
+        providerCalls += 1;
+        return { documentation: 'Fixture only', truncated: false };
+      },
+    };
+    const invalid = [
+      { libraryId: ' /microsoft/typescript', query: 'Read docs' },
+      { libraryId: '/microsoft/typescript ', query: 'Read docs' },
+      { libraryId: '/microsoft/typescript', query: 'Read docs' + ' '.repeat(1000) },
+      { libraryId: '/microsoft/typescript', query: '  x  ' },
+    ];
+    for (const args of invalid) {
+      const response = await handleProofModeMcp(mcpRequest({
+        jsonrpc: '2.0', id: 8, method: 'tools/call',
+        params: { name: 'lookup_dependency_docs', arguments: args },
+      }), deps);
+      expect((await json(response)).error?.code).toBe(-32602);
+    }
+    expect(providerCalls).toBe(0);
+  });
+
   it('rejects null and non-object customer intake arguments', async () => {
     for (const args of [null, false, 0, '']) {
       const response = await handleProofModeMcp(mcpRequest({
