@@ -54,3 +54,27 @@ test('standalone ProofMode tests delegate to the root Vitest runner', () => {
   assert.match(root.scripts.test, /vitest run$/);
   assert.ok(root.devDependencies.vitest);
 });
+
+test('retains exact-head failed attempts without promoting stale or unfinished workflow evidence', async () => {
+  const fetchImpl = async url => {
+    if (url.endsWith('/repos/jussray/Sekret-Bip')) return reply(metadata);
+    if (url.includes('/commits/')) return reply({ sha: SHA, commit: { tree: { sha: TREE } } });
+    if (url.includes('/git/trees/')) return reply({ tree: [] });
+    if (url.includes('/readme?')) return reply({});
+    if (url.includes('/actions/runs?')) return reply({ workflow_runs: [
+      { name: 'Stale CI', head_sha: TREE, status: 'completed', conclusion: 'success' },
+      { name: 'Unknown CI', status: 'completed', conclusion: 'success' },
+      { name: 'Pending CI', head_sha: SHA, status: 'queued', conclusion: 'success' },
+      { name: 'Failed CI', head_sha: SHA, status: 'completed', conclusion: 'failure' },
+      { name: 'Live CI', head_sha: SHA, status: 'completed', conclusion: 'success' },
+    ] });
+    if (url.includes('/deployments?')) return reply([]);
+    throw Error('unexpected request');
+  };
+  const result = await loadPublicRepositoryEvidence(request, { fetchImpl });
+  assert.deepEqual(result.workflows.map(({name, conclusion}) => ({name, conclusion})), [
+    { name: 'Pending CI', conclusion: 'unknown' },
+    { name: 'Failed CI', conclusion: 'failure' },
+    { name: 'Live CI', conclusion: 'success' },
+  ]);
+});
