@@ -1,0 +1,58 @@
+name: Exact-head incident loop
+on:
+  push:
+    branches: [feat/exact-head-incident-loop-20261204]
+    paths: ['scripts/control-room/**', '.github/workflows/exact-head-incident-loop.yml']
+  pull_request:
+    paths: ['scripts/control-room/**', '.github/workflows/exact-head-incident-loop.yml']
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Open same-repository pull request number
+        required: true
+        type: string
+      head:
+        description: Exact current 40-character PR head SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+  checks: read
+  statuses: read
+  pull-requests: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node --test scripts/control-room/incident-loop.test.mjs
+  observe:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node scripts/control-room/observe-incident.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INCIDENT_PR: ${{ inputs.pr }}
+          INCIDENT_HEAD: ${{ inputs.head }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: incident-loop-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/incident-loop.json
+          if-no-files-found: error
+          retention-days: 30
