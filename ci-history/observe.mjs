@@ -1,6 +1,7 @@
 // Read-only exact-head CI observation. No release authority.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import process from 'node:process';
 export function summarizeHistory(expectedHead, commits, runs, gaps = []) {
   if (!/^[a-f0-9]{40}$/.test(expectedHead) || !Array.isArray(commits) || commits.at(-1) !== expectedHead || new Set(commits).size !== commits.length || commits.some(s=>!/^[a-f0-9]{40}$/.test(s))) throw new Error('invalid_commit_scope');
   const scope=new Set(commits), unique=new Map(), issues=[...gaps];
@@ -59,7 +60,7 @@ export async function collectHistory({repo,pr,head,get,maxRequests=160,maxCommit
         seen+=b.workflow_runs.length;
         if(seen>=b.total_count||b.workflow_runs.length<100||page>=10){if(seen<b.total_count)gaps.push(`run_page_gap:${sha}`);break;}
       }
-    }catch(e){gaps.push(`observation_failed:${sha}`);if(calls>maxRequests)break;}
+    }catch{gaps.push(`observation_failed:${sha}`);if(calls>maxRequests)break;}
   }
   // Recheck head independently even when request budget is exhausted.
   const end=await get(`${prefix}/pulls/${pr}`);
@@ -73,16 +74,16 @@ async function main(){
  try{
    if(!GITHUB_TOKEN)throw new Error('missing_read_token');
    receipt=await collectHistory({repo,pr:Number(PR_NUMBER),head,get:async path=>{
-     const response=await fetch('https://api.github.com'+path,{headers:{Authorization:'Bearer '+GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},redirect:'error',signal:AbortSignal.timeout(15000)});
+     const response=await globalThis.fetch('https://api.github.com'+path,{headers:{Authorization:'Bearer '+GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},redirect:'error',signal:globalThis.AbortSignal.timeout(15000)});
      if(!response.ok)throw new Error('github_http_'+response.status);
      return response.json();
    }});
- }catch(error){
+ }catch{
    receipt={contract:'juss/ci-history-observation@v1',head,coverage:'INCOMPLETE',gaps:['collection_failed'],authorizesMerge:false,authorizesDeployment:false,productionReadinessProven:false};
    process.exitCode=1;
  }
  mkdirSync('artifacts',{recursive:true});writeFileSync(out,JSON.stringify(receipt,null,2)+'\n');
- console.log(JSON.stringify({coverage:receipt.coverage,gaps:receipt.gaps,head:receipt.head,authorizesMerge:false}));
+ globalThis.console.log(JSON.stringify({coverage:receipt.coverage,gaps:receipt.gaps,head:receipt.head,authorizesMerge:false}));
  if(receipt.coverage==='INCOMPLETE')process.exitCode=1;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)await main();
