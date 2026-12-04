@@ -15,6 +15,12 @@ Chief owns the reasoning and capability-selection plane: company intelligence, c
 
 The current repository contains prototype UI and domain slices. Do not describe provider execution, autonomous council runtime, durable multi-tenant storage, or complete production integrations as implemented unless exact repository and runtime evidence proves them.
 
+## Private Friend Mode pilot
+
+Tell Tales has a first-party, text-only workspace route behind the existing confirmed-account boundary, origin check, and the default-off `CHIEF_PRIVATE_FRIEND_ENABLED` flag. It reuses Chief’s local life/build priority resolver and shows one small move without echoing, saving, or forwarding the note. The signed-out local shell is unchanged. This pilot does not include provider-backed voice, memory, a sending adapter, or nudges. It does not add or change production bindings.
+
+Run `node --test test/chief-private-friend.node.mjs` to exercise the route with a synthetic identity provider. A real signed-in preview and exact hosted checks are separate release requirements. Roll back by leaving the flag unset or reverting the review commit; no Friend Mode storage migration is involved.
+
 ## Global operating contracts
 
 - [`CLAUDE.md`](./CLAUDE.md) — Claude / Claude Code global operating contract
