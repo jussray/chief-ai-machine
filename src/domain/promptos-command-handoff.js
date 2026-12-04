@@ -34,11 +34,18 @@ export function createPromptOSChiefCommandHandoff(intent, options = {}) {
     && identifier(options.resolvedProject, 'resolved project') !== project) {
     throw new Error('PromptOS project scope mismatch');
   }
+  const legalCommand = capabilityId === 'legal-navigation';
+  const legalCommands = new Set(['legal', 'contract', 'privacy']);
+  if (legalCommand && (!legalCommands.has(commandId) || intent.command.token !== `/${commandId}`)) {
+    throw new Error('Invalid legal command identity');
+  }
+  const specialistProduct = legalCommand ? 'truth-weaver' : project;
+  const evidenceContract = legalCommand && commandId === 'privacy' ? 'product-and-current-authority' : 'current-authority';
   if (!record(intent.route)
     || intent.route.owner !== 'promptos'
     || intent.route.reasoningPlane !== 'chief-ai-machine'
     || intent.route.authorityPlane !== 'founder-control-room'
-    || identifier(intent.route.specialistProduct, 'specialist product') !== project) {
+    || identifier(intent.route.specialistProduct, 'specialist product') !== specialistProduct) {
     throw new Error('PromptOS route authority mismatch');
   }
   if (intent.authorityCeiling !== 'advisory-only'
@@ -47,7 +54,7 @@ export function createPromptOSChiefCommandHandoff(intent, options = {}) {
     || intent.execution.mutationAuthorized !== false
     || !record(intent.evidence)
     || intent.evidence.staleOnStateChange !== true
-    || intent.evidence.contract !== 'current-authority') {
+    || intent.evidence.contract !== evidenceContract) {
     throw new Error('PromptOS command must remain advisory-only and unexecuted');
   }
 
@@ -58,7 +65,7 @@ export function createPromptOSChiefCommandHandoff(intent, options = {}) {
     commandId,
     project,
     capabilityId,
-    specialistProduct: project,
+    specialistProduct,
     authorityPlane: 'founder-control-room',
     authorityResolution: 'unresolved',
     actionAuthority: false,
