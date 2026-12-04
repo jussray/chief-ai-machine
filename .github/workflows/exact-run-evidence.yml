@@ -1,0 +1,78 @@
+name: Exact Run Evidence
+on:
+  pull_request:
+    paths:
+      - 'ops/exact-run-evidence/**'
+      - '.github/workflows/exact-run-evidence.yml'
+  push:
+    branches: [main, 'fix/exact-run-evidence-20261204']
+    paths:
+      - 'ops/exact-run-evidence/**'
+      - '.github/workflows/exact-run-evidence.yml'
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Existing workflow run ID in this repository'
+        required: true
+        type: string
+      expected_sha:
+        description: 'Exact 40-character source SHA'
+        required: true
+        type: string
+      workflow_path:
+        description: 'Exact .github/workflows/name.yml path'
+        required: true
+        type: string
+      source_jobs:
+        description: 'Comma-separated exact source job names'
+        required: true
+        type: string
+      live_jobs:
+        description: 'Comma-separated exact live job names'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+      - run: node --test ops/exact-run-evidence/contract.test.mjs
+  readback:
+    if: github.event_name == 'workflow_dispatch'
+    needs: contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '22'
+      - name: Read selected exact-head jobs without deployment authority
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          WORKFLOW_PATH: ${{ inputs.workflow_path }}
+          SOURCE_JOBS: ${{ inputs.source_jobs }}
+          LIVE_JOBS: ${{ inputs.live_jobs }}
+        run: node ops/exact-run-evidence/readback.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: exact-run-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: exact-run-evidence.json
+          if-no-files-found: error
+          retention-days: 30

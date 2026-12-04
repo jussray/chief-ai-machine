@@ -1,0 +1,9 @@
+export function evaluate({run,after,jobs,expected,source,live}){
+  if(!/^[0-9a-f]{40}$/.test(expected.sha)||!Number.isSafeInteger(expected.id)||expected.id<1||!/^\.github\/workflows\/[A-Za-z0-9_.-]+\.ya?ml$/.test(expected.path)||!Array.isArray(source)||!Array.isArray(live)||!source.length||!live.length||[...source,...live].some(x=>typeof x!=="string"||!x.trim())||new Set([...source,...live]).size!==source.length+live.length)throw Error("invalid audit scope");
+  const same=r=>r?.id===expected.id&&r.head_sha===expected.sha&&r.path===expected.path;
+  if(!same(run)||!same(after)||!Number.isSafeInteger(run.run_attempt)||run.run_attempt<1||run.run_attempt!==after.run_attempt||run.status!==after.status||run.conclusion!==after.conclusion||!Array.isArray(jobs))return {verdict:"UNKNOWN",reason:"run identity or attempt changed",authorizesDeployment:false};
+  function classify(names){return names.map(name=>{const matches=jobs.filter(j=>j.name===name);const j=matches[0];let state="UNKNOWN";if(matches.length===1&&j.run_id===expected.id&&(!j.head_sha||j.head_sha===expected.sha)){if(j.status!=="completed")state="PENDING";else if(j.conclusion==="success")state="PASSED";else if(["failure","timed_out","startup_failure","action_required"].includes(j.conclusion))state="FAILED";else if(["skipped","cancelled","neutral","stale"].includes(j.conclusion))state="NOT_PROVEN";}return {name,state};});}
+  const sourceJobs=classify(source),liveJobs=classify(live),states=[...sourceJobs,...liveJobs].map(j=>j.state);
+  const verdict=states.includes("FAILED")||run.conclusion==="failure"?"FAILED":states.includes("UNKNOWN")?"UNKNOWN":states.includes("NOT_PROVEN")?"NOT_PROVEN":states.includes("PENDING")||run.status!=="completed"?"PENDING":run.conclusion==="success"&&states.every(s=>s==="PASSED")?"SELECTED_JOBS_PASSED":"NOT_PROVEN";
+  return {verdict,runId:expected.id,sha:expected.sha,workflow:expected.path,attempt:run.run_attempt,sourceJobs,liveJobs,authorizesDeployment:false};
+}
