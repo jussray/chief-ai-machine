@@ -70,6 +70,7 @@ const DOCUMENTATION_TOOL = {
         type: 'string',
         minLength: 4,
         maxLength: 1000,
+        pattern: '\\S[\\s\\S]{2,}\\S',
         description: 'One focused public documentation question. Do not include secrets or proprietary source code.',
       },
     },
@@ -431,15 +432,15 @@ function validateDocumentationArguments(args) {
   }
   if (
     typeof args.libraryId !== 'string'
-    || !/^\/[A-Za-z0-9._@/-]+$/.test(args.libraryId.trim())
-    || args.libraryId.trim().length > 240
+    || !new RegExp(DOCUMENTATION_TOOL.inputSchema.properties.libraryId.pattern).test(args.libraryId)
+    || args.libraryId.length > 240
   ) {
     return jsonRpcError(null, -32602, 'lookup_dependency_docs requires an exact Context7 libraryId beginning with /.');
   }
   if (
     typeof args.query !== 'string'
-    || args.query.trim().length < 4
-    || args.query.trim().length > 1000
+    || !new RegExp(DOCUMENTATION_TOOL.inputSchema.properties.query.pattern).test(args.query)
+    || args.query.length > 1000
   ) {
     return jsonRpcError(null, -32602, 'lookup_dependency_docs query must be between 4 and 1000 characters.');
   }
