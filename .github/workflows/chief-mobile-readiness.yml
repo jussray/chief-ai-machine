@@ -5,21 +5,9 @@ on:
     branches:
       - feat/chief-native-account-20261203
       - main
-    paths:
-      - mobile/**
-      - worker/account.mjs
-      - worker/mobile-account.mjs
-      - worker/workspace.mjs
-      - .github/workflows/chief-mobile-readiness.yml
   pull_request:
     branches:
       - main
-    paths:
-      - mobile/**
-      - worker/account.mjs
-      - worker/mobile-account.mjs
-      - worker/workspace.mjs
-      - .github/workflows/chief-mobile-readiness.yml
 
 permissions:
   contents: read
@@ -54,21 +42,11 @@ jobs:
       - name: Run native account contracts
         working-directory: mobile
         run: npm run verify
-      # Only the isolated repair branch may generate a proposed lockfile.
-      # The build still requires that the resulting lockfile is committed.
-      - name: Generate candidate lockfile (repair branch only)
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/chief-native-account-20261203' }}
-        working-directory: mobile
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Preserve proposed lockfile
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feat/chief-native-account-20261203' }}
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: chief-mobile-lockfile
-          path: mobile/package-lock.json
-          if-no-files-found: error
       - name: Require committed lockfile
-        run: git diff --exit-code -- mobile/package-lock.json
+        shell: bash
+        run: |
+          git ls-files --error-unmatch mobile/package-lock.json
+          git diff --exit-code HEAD -- mobile/package-lock.json mobile/package.json
       - name: Install locked mobile dependencies
         working-directory: mobile
         run: npm ci
