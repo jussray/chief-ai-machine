@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { loadPublicRepositoryEvidence } from '../plugins/proofmode/src/github.js';
 
 const SHA = 'a'.repeat(40);
@@ -42,4 +43,14 @@ test('archive without canonical metadata cannot certify the requested repository
   const receipt = createProofModeReceipt(report, { receiptId: '11111111-1111-4111-8111-111111111111', issuedAt: '2026-12-04T00:00:00.000Z' });
   assert.equal(receipt.state, 'unknown');
   assert.equal(receipt.evidence.find(item => item.type === 'repository_snapshot').state, 'unknown');
+});
+
+
+test('standalone ProofMode tests delegate to the root Vitest runner', () => {
+  const readPackage = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+  const plugin = readPackage('../plugins/proofmode/package.json');
+  const root = readPackage('../package.json');
+  assert.equal(plugin.scripts.test, 'npm --prefix ../.. run test -- plugins/proofmode/test');
+  assert.match(root.scripts.test, /vitest run$/);
+  assert.ok(root.devDependencies.vitest);
 });
