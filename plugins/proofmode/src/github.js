@@ -203,6 +203,7 @@ async function exactArchiveEvidence({ owner, repo, sha, metadata, fetchImpl }) {
     workflows: [],
     deployments: [],
     sourceMode: "exact_sha_archive_fallback",
+    repositoryIdentityVerified: Boolean(metadata),
   };
 }
 
@@ -260,6 +261,7 @@ export async function loadPublicRepositoryEvidence({ owner, repo, ref, token }, 
       workflows: Array.isArray(workflowRuns.workflow_runs) ? workflowRuns.workflow_runs.map((run) => ({ name: run.name || "Unnamed workflow", conclusion: run.conclusion || "unknown", url: run.html_url })) : [],
       deployments: deploymentEvidence,
       sourceMode: "github_api",
+      repositoryIdentityVerified: true,
     };
   } catch (error) {
     if (mayUseExactArchive(error, resolvedRef)) {
