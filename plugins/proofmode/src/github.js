@@ -221,17 +221,23 @@ export async function loadPublicRepositoryEvidence({ owner, repo, ref, token }, 
   }
 
   rejectNonPublicRepository(metadata);
+  if (typeof metadata.full_name !== 'string' || metadata.full_name.toLowerCase() !== `${owner}/${repo}`.toLowerCase()) {
+    throw new ProofModeGitHubError('repository_identity_mismatch', 'GitHub returned a different or missing repository identity. Use the canonical repository name.');
+  }
   const resolvedRef = ref?.trim() || metadata.default_branch;
 
   try {
     const commit = await githubJson(`${repoPath}/commits/${encode(resolvedRef)}`, token, fetchImpl);
     const headSha = commit.sha;
+    if (typeof headSha !== 'string' || !EXACT_SHA.test(headSha) || (EXACT_SHA.test(resolvedRef) && headSha.toLowerCase() !== resolvedRef.toLowerCase())) {
+      throw new ProofModeGitHubError('source_revision_mismatch', 'GitHub did not return the requested exact commit.');
+    }
     const treeSha = commit.commit?.tree?.sha;
     if (!treeSha) throw new ProofModeGitHubError("source_error", "GitHub did not return a tree for the requested ref.");
 
     const [tree, readme, workflowRuns, deployments] = await Promise.all([
       githubJson(`${repoPath}/git/trees/${encode(treeSha)}?recursive=1`, token, fetchImpl),
-      optionalGitHubJson(`${repoPath}/readme?ref=${encode(resolvedRef)}`, null, token, fetchImpl),
+      optionalGitHubJson(`${repoPath}/readme?ref=${encode(headSha)}`, null, token, fetchImpl),
       optionalGitHubJson(`${repoPath}/actions/runs?head_sha=${encode(headSha)}&per_page=20`, { workflow_runs: [] }, token, fetchImpl),
       optionalGitHubJson(`${repoPath}/deployments?sha=${encode(headSha)}&per_page=10`, [], token, fetchImpl),
     ]);
