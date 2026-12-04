@@ -258,7 +258,9 @@ export async function loadPublicRepositoryEvidence({ owner, repo, ref, token }, 
       readme: decodeReadme(readme),
       paths: Array.isArray(tree.tree) ? tree.tree.filter((item) => item.type === "blob").map((item) => item.path) : [],
       treeTruncated: Boolean(tree.truncated),
-      workflows: Array.isArray(workflowRuns.workflow_runs) ? workflowRuns.workflow_runs.map((run) => ({ name: run.name || "Unnamed workflow", conclusion: run.conclusion || "unknown", url: run.html_url })) : [],
+      workflows: Array.isArray(workflowRuns.workflow_runs) ? workflowRuns.workflow_runs
+        .filter((run) => typeof run?.head_sha === "string" && run.head_sha.toLowerCase() === headSha.toLowerCase())
+        .map((run) => ({ name: run.name || "Unnamed workflow", conclusion: run.status === "completed" ? run.conclusion || "unknown" : "unknown", url: run.html_url })) : [],
       deployments: deploymentEvidence,
       sourceMode: "github_api",
       repositoryIdentityVerified: true,
