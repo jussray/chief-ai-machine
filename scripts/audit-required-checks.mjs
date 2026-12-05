@@ -1,9 +1,15 @@
 // Read-only check-run reconciliation. Absence does not establish obsolete policy.
 export function auditRequiredChecks({ repository, headSha, mainSha, baseSha, rulesets, checkRuns, complete }) {
   const sha = /^[0-9a-f]{40}$/;
-  if (!repository || ![headSha,mainSha,baseSha].every(x=>typeof x==='string'&&sha.test(x))) throw Error('exact repository and SHAs required');
+  if (!repository || ![headSha,mainSha,baseSha].every(x=>typeof x==='string'&&sha.test(x)&&x!=='0'.repeat(40))) throw Error('exact repository and SHAs required');
   if (complete !== true || !Array.isArray(rulesets) || !Array.isArray(checkRuns)) throw Error('complete provider observations required');
   if (checkRuns.some(c=>c.head_sha!==headSha || typeof c.name!=='string' || !Number.isSafeInteger(c.id))) throw Error('unbound or malformed check evidence');
+  const seenChecks=new Map();
+  for(const c of checkRuns){
+    const identity=JSON.stringify([c.head_sha,c.name,c.status,c.conclusion,c.app?.id??null]);
+    if(seenChecks.has(c.id)&&seenChecks.get(c.id)!==identity)throw Error('conflicting check evidence');
+    seenChecks.set(c.id,identity);
+  }
   const observations=[];
   for(const r of rulesets){
     if(r.source!==repository||r.target!=='branch'||!['active','disabled','evaluate'].includes(r.enforcement)||!Array.isArray(r.rules)) throw Error('untrusted ruleset observation');
