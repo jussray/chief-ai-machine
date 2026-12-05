@@ -1,0 +1,144 @@
+name: ProofMode Protected Preview Proof (Trusted Main)
+on:
+  workflow_dispatch:
+    inputs:
+      expected_head_sha:
+        required: true
+        type: string
+      expected_provider_version_id:
+        required: true
+        type: string
+      authority_pr:
+        required: true
+        type: string
+      authorize_proof:
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+env:
+  EXPECTED_HEAD_SHA: ${{ inputs.expected_head_sha }}
+  EXPECTED_PROVIDER_VERSION_ID: ${{ inputs.expected_provider_version_id }}
+  AUTHORITY_PR: ${{ inputs.authority_pr }}
+  AUTHORIZE_PROOF: ${{ inputs.authorize_proof }}
+  REPOSITORY_OWNER: ${{ github.repository_owner }}
+  TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+jobs:
+  admission:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      preview: ${{ steps.bind.outputs.preview_origin }}
+      branch: ${{ steps.bind.outputs.candidate_branch }}
+      version: ${{ steps.bind.outputs.provider_version_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+      - id: bind
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/chief-trusted-preview-admission.mjs
+  proof:
+    needs: admission
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    environment: proofmode-access-admin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+      - name: Revalidate trusted admission before credentials
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADMITTED_ORIGIN: ${{ needs.admission.outputs.preview }}
+        run: |
+          set -euo pipefail
+          f="$RUNNER_TEMP/proofmode-admission"
+          GITHUB_OUTPUT="$f" node scripts/chief-trusted-preview-admission.mjs
+          test "$(sed -n 's/^preview_origin=//p' "$f")" = "$ADMITTED_ORIGIN"
+      - name: Install trusted locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Execute actual protected MCP and static asset tests
+        env:
+          PROOFMODE_BASE_URL: ${{ needs.admission.outputs.preview }}
+          EXPECTED_HEAD_BRANCH: ${{ needs.admission.outputs.branch }}
+          CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          test -n "$CLOUDFLARE_ACCESS_CLIENT_ID"
+          test -n "$CLOUDFLARE_ACCESS_CLIENT_SECRET"
+          node scripts/proofmode-protected-assets.mjs
+          cat > playwright.protected-proofmode.config.mjs <<'EOF'
+          import { defineConfig } from '@playwright/test';
+          export default defineConfig({
+            testDir:'./e2e',testMatch:/proofmode-mcp\.pw\.mjs$/,
+            retries:0,workers:1,fullyParallel:false,
+            reporter:[['./scripts/proofmode-safe-reporter.mjs',{outputFile:'./artifacts/proofmode-protected-safe.json'}]],
+            use:{trace:'off',screenshot:'off',video:'off'},
+          });
+          EOF
+          npx --no-install playwright test --config=playwright.protected-proofmode.config.mjs
+      - name: Require complete successful redacted MCP receipt
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const receipt=JSON.parse(readFileSync('artifacts/proofmode-protected-safe.json','utf8'));
+          if(receipt.schema!=='proofmode-safe-playwright-receipt/v1'||
+            receipt.expectedHeadSha!==process.env.EXPECTED_HEAD_SHA||receipt.status!=='passed'||
+            !Array.isArray(receipt.tests)||receipt.tests.length<4||
+            !receipt.tests.every(t=>t.expectedStatus==='passed'&&Array.isArray(t.attempts)&&
+              t.attempts.length===1&&t.attempts[0].status==='passed'))throw Error('Incomplete MCP proof receipt');
+          NODE
+      - name: Retain exact-subject successful redacted proof
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: proofmode-protected-safe-${{ inputs.expected_head_sha }}-${{ needs.admission.outputs.version }}
+          path: artifacts/proofmode-protected-safe.json
+          if-no-files-found: error
+          retention-days: 14
+  publish:
+    needs: [admission, proof]
+    if: needs.proof.result == 'success'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+      - name: Publish actual successful protected proof after re-admission
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ADMITTED_ORIGIN: ${{ needs.admission.outputs.preview }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {discoverTrustedChiefPreview} from './scripts/chief-trusted-preview-admission.mjs';
+          const a=await discoverTrustedChiefPreview(process.env);
+          if(a.previewOrigin!==process.env.ADMITTED_ORIGIN)throw Error('Preview moved');
+          const repo=process.env.GITHUB_REPOSITORY;
+          const payload={name:'ProofMode protected preview receipt',head_sha:a.expectedHead,status:'completed',conclusion:'success',details_url:'https://github.com/'+repo+'/actions/runs/'+process.env.GITHUB_RUN_ID,output:{title:'Protected MCP and asset boundary tests passed',summary:[a.trustedMain,a.expectedHead,a.providerVersionId,a.previewOrigin].join('\n')}};
+          const r=await fetch('https://api.github.com/repos/'+repo+'/check-runs',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify(payload)});
+          if(!r.ok)throw Error('Protected receipt publication failed: '+r.status);
+          const c=await r.json();
+          if(c.head_sha!==a.expectedHead||c.name!==payload.name||c.conclusion!=='success')throw Error('Receipt mismatch');
+          NODE
