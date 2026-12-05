@@ -1,0 +1,11 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+const MAIN = 'a'.repeat(40);
+// Shared control-room provider identity regression cases.
+import { auditRequiredChecks } from '../scripts/audit-required-checks.mjs';
+const observedHead='d'.repeat(40);
+const observedRepo='example/control-room';
+const providerFixture=()=>({repository:observedRepo,headSha:observedHead,baseSha:MAIN,mainSha:MAIN,complete:true,rulesets:[{id:1,source:observedRepo,target:'branch',enforcement:'active',rules:[{type:'required_status_checks',parameters:{required_status_checks:[{context:'gate',integration_id:15368},{context:'missing',integration_id:15368},{context:'wrong',integration_id:15368},{context:'skip',integration_id:15368}]}},{type:'required_deployments',parameters:{required_deployment_environments:['production']}}]}],checkRuns:[{id:1,name:'gate',head_sha:observedHead,status:'completed',conclusion:'failure',app:{id:15368}},{id:2,name:'gate',head_sha:observedHead,status:'completed',conclusion:'success',app:{id:15368}},{id:3,name:'wrong',head_sha:observedHead,status:'completed',conclusion:'success',app:{id:85455}},{id:4,name:'skip',head_sha:observedHead,status:'completed',conclusion:'skipped',app:{id:15368}}]});
+test('separates missing contexts, wrong producers, latest attempts and skipped checks',()=>{const r=auditRequiredChecks(providerFixture());assert.deepEqual(r.observations[0].checks.map(c=>c.state),['SUCCESS','MISSING_CHECK_RUN','PRODUCER_MISMATCH','NON_SUCCESS_REQUIRES_APPLICABILITY']);assert.equal(r.observations[0].checks[0].checkId,2);assert.deepEqual(r.observations[0].deploymentEnvironments,['production']);assert.equal(r.deploymentEvidence,'NOT_INSPECTED');assert.equal(r.authority.merge,false);});
+test('rejects stale check evidence and incomplete pagination',()=>{const f=providerFixture();f.checkRuns[0].head_sha=MAIN;assert.throws(()=>auditRequiredChecks(f),/unbound/);assert.throws(()=>auditRequiredChecks({...providerFixture(),complete:false}),/complete/);});
+test('does not treat disabled rulesets as active or stale bases as current',()=>{const f=providerFixture();f.rulesets[0].enforcement='disabled';f.baseSha='e'.repeat(40);const r=auditRequiredChecks(f);assert.equal(r.baseCurrent,false);assert.deepEqual(r.observations[0].checks,[]);assert.equal(r.authority.providerMutation,false);});
