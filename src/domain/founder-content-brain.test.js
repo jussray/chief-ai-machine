@@ -351,3 +351,41 @@ describe('first-party founder content brain', () => {
     expect(proposal.authority.external_feedback_trusted_for_authority).toBe(false);
   });
 });
+
+describe('complete founder content claim coverage', () => {
+  it('rejects a nonempty array containing no actual claims', () => {
+    expect(() => buildFounderContentProposal({
+      ...base, public_claims: new Array(1),
+    })).toThrow(/public_claims\[0\] is missing/);
+  });
+
+  it('rejects a missing slot alongside an otherwise valid claim', () => {
+    const claims = new Array(2);
+    claims[0] = base.public_claims[0];
+    expect(() => buildFounderContentProposal({
+      ...base, public_claims: claims,
+    })).toThrow(/public_claims\[1\] is missing/);
+  });
+
+  it('rejects claims inherited from an array prototype', () => {
+    const claims = new Array(1);
+    Object.setPrototypeOf(claims, Object.assign(Object.create(Array.prototype), {
+      0: base.public_claims[0],
+    }));
+    expect(() => buildFounderContentProposal({
+      ...base, public_claims: claims,
+    })).toThrow(/public_claims\[0\] is missing/);
+  });
+
+  it('preserves dense valid claims and non-authorizing proposal semantics', () => {
+    const proposal = buildFounderContentProposal(base);
+    expect(proposal.public_payload.public_claims).toHaveLength(2);
+    expect(proposal.authority.publish_authorized).toBe(false);
+  });
+
+  it('does not accept an explicit undefined claim', () => {
+    expect(() => buildFounderContentProposal({
+      ...base, public_claims: [undefined],
+    })).toThrow(/claim_id is invalid/);
+  });
+});
