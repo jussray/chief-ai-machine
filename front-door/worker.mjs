@@ -15,6 +15,14 @@ const standaloneHtml = html
 export default {async fetch(request){const u=new URL(request.url);
 const standalone = u.origin === standaloneOrigin;
 const embedded = u.origin === embeddedOrigin;
+const read = request.method === "GET" || request.method === "HEAD";
+if (standalone && read && (u.pathname === "/login" || u.pathname === "/signup")) {
+  return new Response(null, { status: 307, headers: {
+    "Location": chiefSite + u.pathname,
+    "Cache-Control": "no-store",
+    "Referrer-Policy": "no-referrer",
+  } });
+}
 const publicPath = u.pathname === "/" || (embedded && u.pathname === "/__frontdoor_home");
 if ((!embedded && !standalone) || !publicPath || (request.method !== "GET" && request.method !== "HEAD")) {
   return new Response(request.method === "HEAD" ? null : "Not found", {status:404,headers:{"Cache-Control":"no-store"}});

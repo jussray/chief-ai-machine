@@ -28,7 +28,7 @@ test('public worker refuses all app/private API routes', async () => {
 
 test('public routes are exact homepage and query-only marker', () => {
   const config = JSON.parse(readFileSync(new URL('../wrangler.front-door.jsonc', import.meta.url), 'utf8'));
-  expect(config.routes.map(r => r.pattern)).toEqual(['chief.foundercontrolroom.org/', 'chief.foundercontrolroom.org/__frontdoor_home*', 'chief.jussco.company/']);
+  expect(config.routes.map(r => r.pattern)).toEqual(['chief.foundercontrolroom.org/', 'chief.foundercontrolroom.org/__frontdoor_home*', 'chief.jussco.company/', 'chief.jussco.company/login*', 'chief.jussco.company/signup*']);
   expect(config.routes.every(r => !r.pattern.includes('/api') && !r.pattern.includes('/admin'))).toBe(true);
   expect(config.preview_urls).toBe(false);
 });
@@ -68,7 +68,7 @@ test('standalone Chief homepage uses its own canonical and the verified Chief Si
   expect(body).toContain('https://chief.jussco.chatgpt.site/login');
   expect(body).toContain('https://chief.jussco.chatgpt.site/signup');
   expect(body).not.toMatch(/chief\.foundercontrolroom\.org|chief\.p9s5nbwqyt|https:\/\/example\.com|href="\.\/(?:index|counsel)\.html"/);
-  for (const path of ['/__frontdoor_home', '/login', '/workspace', '/api/chief/runtime-proof']) {
+  for (const path of ['/__frontdoor_home', '/login-elsewhere', '/signup/child', '/workspace', '/api/chief/runtime-proof']) {
     expect((await worker.fetch(new Request(standalone + path))).status).toBe(404);
   }
   expect((await worker.fetch(new Request(standalone + '/', { method: 'POST' }))).status).toBe(404);
@@ -76,4 +76,22 @@ test('standalone Chief homepage uses its own canonical and the verified Chief Si
   expect(head.status).toBe(200);
   expect(await head.text()).toBe('');
   expect((await worker.fetch(new Request('https://other.jussco.company/'))).status).toBe(404);
+});
+
+
+test('direct standalone login and signup use fixed Chief Site destinations', async () => {
+  for (const path of ['/login', '/signup']) {
+    for (const method of ['GET', 'HEAD']) {
+      const request = new Request('https://chief.jussco.company' + path + '?next=https://example.com/', { method });
+      const response = await worker.fetch(request);
+      expect(response.status).toBe(307);
+      expect(response.headers.get('Location')).toBe('https://chief.jussco.chatgpt.site' + path);
+      expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+      expect(response.headers.has('Set-Cookie')).toBe(false);
+      expect(await response.text()).toBe('');
+    }
+    expect((await worker.fetch(new Request('https://chief.jussco.company' + path, { method: 'POST' }))).status).toBe(404);
+    expect((await worker.fetch(new Request(origin + path))).status).toBe(404);
+  }
 });
