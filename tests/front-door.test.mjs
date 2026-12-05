@@ -28,7 +28,7 @@ test('public worker refuses all app/private API routes', async () => {
 
 test('public routes are exact homepage and query-only marker', () => {
   const config = JSON.parse(readFileSync(new URL('../wrangler.front-door.jsonc', import.meta.url), 'utf8'));
-  expect(config.routes.map(r => r.pattern)).toEqual(['chief.foundercontrolroom.org/', 'chief.foundercontrolroom.org/__frontdoor_home*']);
+  expect(config.routes.map(r => r.pattern)).toEqual(['chief.foundercontrolroom.org/', 'chief.foundercontrolroom.org/__frontdoor_home*', 'chief.jussco.company/']);
   expect(config.routes.every(r => !r.pattern.includes('/api') && !r.pattern.includes('/admin'))).toBe(true);
   expect(config.preview_urls).toBe(false);
 });
@@ -57,4 +57,23 @@ test('public identity uses the intended Chief canonical host without listing pri
   const jsonLd = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   expect(jsonLd.url).toBe(origin + '/');
   expect(jsonLd.offers).toBeUndefined();
+});
+
+test('standalone Chief homepage uses its own canonical and the verified Chief Site account entry', async () => {
+  const standalone = 'https://chief.jussco.company';
+  const response = await worker.fetch(new Request(standalone + '/?next=https://example.com/'));
+  const body = await response.text();
+  expect(response.status).toBe(200);
+  expect(body).toContain('<link rel="canonical" href="' + standalone + '/"');
+  expect(body).toContain('https://chief.jussco.chatgpt.site/login');
+  expect(body).toContain('https://chief.jussco.chatgpt.site/signup');
+  expect(body).not.toMatch(/chief\.foundercontrolroom\.org|chief\.p9s5nbwqyt|https:\/\/example\.com|href="\.\/(?:index|counsel)\.html"/);
+  for (const path of ['/__frontdoor_home', '/login', '/workspace', '/api/chief/runtime-proof']) {
+    expect((await worker.fetch(new Request(standalone + path))).status).toBe(404);
+  }
+  expect((await worker.fetch(new Request(standalone + '/', { method: 'POST' }))).status).toBe(404);
+  const head = await worker.fetch(new Request(standalone + '/', { method: 'HEAD' }));
+  expect(head.status).toBe(200);
+  expect(await head.text()).toBe('');
+  expect((await worker.fetch(new Request('https://other.jussco.company/'))).status).toBe(404);
 });

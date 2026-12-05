@@ -11,6 +11,10 @@
     {
       "pattern": "chief.foundercontrolroom.org/__frontdoor_home*",
       "zone_name": "foundercontrolroom.org"
+    },
+    {
+      "pattern": "chief.jussco.company/",
+      "zone_name": "jussco.company"
     }
   ]
 }
