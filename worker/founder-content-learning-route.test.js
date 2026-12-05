@@ -1,4 +1,3 @@
-/* global TextEncoder, ReadableStream, Headers, crypto */
 import { describe, expect, it } from 'vitest';
 import {
   FCR_LEARNING_ROUTE,

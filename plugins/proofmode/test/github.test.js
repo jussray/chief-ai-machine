@@ -32,7 +32,7 @@ test('uses only the server-provided token to authenticate GitHub evidence reques
     requests.push({ url: String(url), headers: options.headers || {} });
 
     if (String(url).endsWith('/repos/acme/app')) {
-      return jsonResponse({ html_url: 'https://github.com/acme/app', default_branch: 'main' });
+      return jsonResponse({ full_name: 'acme/app', html_url: 'https://github.com/acme/app', default_branch: 'main' });
     }
     if (String(url).includes('/commits/')) {
       return jsonResponse({
@@ -74,7 +74,7 @@ test('keeps unauthenticated public-repository support when no server token is co
     expect(options.headers.Authorization).toBeUndefined();
 
     if (String(url).endsWith('/repos/acme/app')) {
-      return jsonResponse({ html_url: 'https://github.com/acme/app', default_branch: 'main' });
+      return jsonResponse({ full_name: 'acme/app', html_url: 'https://github.com/acme/app', default_branch: 'main' });
     }
     if (String(url).includes('/commits/')) {
       return jsonResponse({
