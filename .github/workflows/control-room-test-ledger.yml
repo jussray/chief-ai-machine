@@ -53,6 +53,8 @@ jobs:
           cache: npm
       - name: Install locked dependencies
         run: npm ci
+      - name: Verify shared provider check observation contract
+        run: node --test test/audit-required-checks.node-test.mjs
       - name: Run ledger and operator contracts
         run: npx vitest run test/control-room-test-ledger.test.mjs test/operator-truth-summary.test.mjs
 
