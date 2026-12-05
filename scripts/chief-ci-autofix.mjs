@@ -3,69 +3,115 @@ import { pathToFileURL } from 'node:url';
 
 const repo = 'jussray/chief-ai-machine';
 const source = '.github/workflows/quality-gate.yml';
+const security = /security|secret|codeql|authority|ruleset|bearer|access policy/i;
 const sha = /^[a-f0-9]{40}$/;
 const id = value => Number.isSafeInteger(value) && value > 0;
+const nonAuthorizing = (state, extra = {}) => ({
+  state,
+  retryAuthorized: false,
+  mutationAuthorized: false,
+  mergeAuthorized: false,
+  deployAuthorized: false,
+  ...extra,
+});
 
 export function eligible(run, main) {
-  return id(run?.id) && run.event === 'push' && run.head_branch === 'main' &&
+  return id(run?.id) && id(run?.run_attempt) && run.event === 'push' && run.head_branch === 'main' &&
     run.head_repository?.full_name === repo && run.repository?.full_name === repo &&
     run.path === source && run.status === 'completed' && run.conclusion === 'failure' &&
-    run.run_attempt === 1 && sha.test(main ?? '') && run.head_sha === main;
+    sha.test(main ?? '') && run.head_sha === main;
 }
 
-export function inspectJobs(page) {
+export function inspectJobs(page, run = null) {
   const { total_count: count, jobs } = page ?? {};
-  if (!Array.isArray(jobs) || !id(count) || jobs.length !== count ||
-      jobs.some(job => !id(job?.id) || job.status !== 'completed' || !Array.isArray(job.steps))) {
+  if (!Array.isArray(jobs) || !Number.isSafeInteger(count) || count < 0 || jobs.length !== count || jobs.length >= 100 ||
+      jobs.some(job => !id(job?.id) || job.status !== 'completed' || !Array.isArray(job.steps) ||
+        (run && job.run_id !== run.id) ||
+        (run && job.head_sha !== run.head_sha) ||
+        (run && Object.hasOwn(job, 'run_attempt') && job.run_attempt !== run.run_attempt))) {
     return 'evidence_missing';
   }
   const failed = jobs.filter(job => job.conclusion === 'failure');
   if (!failed.length) return 'evidence_missing';
-  return failed.every(job => job.steps.length === 0) ? 'retry_startup_once' : 'code_review';
+  const names = failed.flatMap(job => [
+    job.name ?? '',
+    ...job.steps.filter(step => step?.conclusion === 'failure').map(step => step.name ?? ''),
+  ]);
+  if (names.some(name => security.test(name))) return 'security_review';
+  if (failed.every(job => job.steps.length === 0)) return 'startup_review';
+  return 'code_review';
 }
 
 export async function runLane(event, api) {
-  const run = event?.workflow_run;
-  if (event?.action !== 'completed' || !eligible(run, run?.head_sha)) return { state: 'out_of_scope' };
+  const observed = event?.workflow_run;
+  if (event?.action !== 'completed' || !observed || observed.conclusion !== 'failure') {
+    return nonAuthorizing('out_of_scope');
+  }
+
   const base = '/repos/' + repo;
-  const route = base + '/actions/runs/' + run.id;
+  const route = base + '/actions/runs/' + observed.id;
   const branch = base + '/git/ref/heads/main';
   const currentMain = async () => (await api(branch)).object?.sha;
+
+  const before = await currentMain();
+  if (!eligible(observed, before)) return nonAuthorizing('stale_or_superseded');
+
   const latest = await api(route);
-  if (latest.id !== run.id || latest.head_sha !== run.head_sha ||
-      !eligible(latest, await currentMain())) return { state: 'stale_or_superseded' };
-  const classification = inspectJobs(await api(route + '/attempts/1/jobs?per_page=100'));
-  const receipt = { runId: run.id, exactHead: run.head_sha, attempt: 1 };
-  if (classification !== 'retry_startup_once') return { ...receipt, state: classification };
-  // Re-read after job inspection. Never act on an already retried or superseded run.
-  const confirmed = await api(route);
-  if (confirmed.id !== run.id || confirmed.head_sha !== run.head_sha ||
-      !eligible(confirmed, await currentMain())) return { ...receipt, state: 'stale_or_superseded' };
-  await api(route + '/rerun-failed-jobs', 'POST');
-  return { ...receipt, state: 'retry_requested_awaiting_ci' };
+  if (latest.id !== observed.id || latest.head_sha !== observed.head_sha ||
+      latest.workflow_id !== observed.workflow_id || latest.run_attempt > observed.run_attempt ||
+      latest.run_attempt !== observed.run_attempt || !eligible(latest, before)) {
+    return nonAuthorizing('stale_or_superseded');
+  }
+
+  const attempt = await api(route + '/attempts/' + observed.run_attempt);
+  if (attempt.id !== observed.id || attempt.head_sha !== observed.head_sha ||
+      attempt.workflow_id !== observed.workflow_id || attempt.run_attempt !== observed.run_attempt ||
+      !eligible(attempt, before)) {
+    return nonAuthorizing('evidence_missing');
+  }
+
+  const jobs = await api(route + '/attempts/' + observed.run_attempt + '/jobs?per_page=100');
+  const classification = inspectJobs(jobs, attempt);
+  const after = await currentMain();
+  if (after !== before || after !== observed.head_sha) return nonAuthorizing('stale_or_superseded');
+
+  return nonAuthorizing(classification, {
+    runId: observed.id,
+    exactHead: observed.head_sha,
+    attempt: observed.run_attempt,
+  });
 }
 
 async function main() {
   try {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-    const result = await runLane(event, async (path, method = 'GET') => {
+    const result = await runLane(event, async path => {
       const response = await fetch('https://api.github.com' + path, {
-        method, redirect: 'error', signal: globalThis.AbortSignal.timeout(15000),
-        headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN, Accept: 'application/vnd.github+json' }
+        method: 'GET',
+        redirect: 'error',
+        signal: globalThis.AbortSignal.timeout(15000),
+        headers: {
+          Authorization: 'Bearer ' + process.env.GH_TOKEN,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
       });
-      if (method === 'POST') {
-        if (response.status !== 201) throw Error('retry_not_accepted');
-        return;
-      }
       if (!response.ok) throw Error('metadata_unavailable');
       return response.json();
     });
-    const next = result.state === 'code_review' ? ' Route to the existing Reds Implant / Agent Merge lane; do not change protected files or retry a code failure.' : '';
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Chief GitHub autofix\n\n' +
-      '\x60' + JSON.stringify(result) + '\x60\n\n' + next +
-      '\nNo deployment, checkout, provider payment, fulfillment or merge was verified by this lane.\n');
+
+    const next = {
+      startup_review: 'Preserve the exact-attempt zero-step receipt and route to Founder Control Room. Do not retry or change application code without executable failure evidence.',
+      security_review: 'Route exact head to Founder Control Room / Protect Me Model Two. Do not expose or rotate secrets from this read-only lane.',
+      code_review: 'Route exact head to the scoped Chief code repair owner. Reproduce the executed failure before proposing the smallest reversible patch.',
+      evidence_missing: 'Hold. Exact-attempt job inventory was incomplete or inconsistent; no repair or retry authority exists.',
+    }[result.state] ?? '';
+
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Chief GitHub failure classifier\n\n' +
+      '`' + JSON.stringify(result) + '`\n\n' + next +
+      '\nThis lane is read-only and cannot retry, deploy, merge, pay, publish, or fulfill.\n');
   } catch {
-    console.error('CHIEF_AUTOFIX_PROVIDER_EVIDENCE_OR_RETRY_UNCONFIRMED');
+    console.error('CHIEF_FAILURE_CLASSIFIER_EVIDENCE_UNCONFIRMED');
     process.exitCode = 1;
   }
 }
