@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "test": "node --test test/*.test.js",
+    "test": "npm --prefix ../.. run test -- plugins/proofmode/test",
     "check": "node --check worker.js && node --check src/github.js && node --check src/audit.js"
   },
   "dependencies": {
