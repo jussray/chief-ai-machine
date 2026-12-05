@@ -1,3 +1,5 @@
+import { normalizeAppPem } from './github-app-key.mjs';
+
 const GITHUB_API_VERSION = '2026-03-10';
 const GITHUB_ACCEPT = 'application/vnd.github+json';
 const encoder = new globalThis.TextEncoder();
@@ -58,19 +60,7 @@ function wrapPkcs1AsPkcs8(pkcs1) {
 }
 
 function pemToPkcs8(pem) {
-  if (typeof pem !== 'string' || pem.trim() === '') {
-    throw new TypeError('GitHub App private key must be a non-empty PEM string');
-  }
-
-  const isPkcs1 = pem.includes('-----BEGIN RSA PRIVATE KEY-----');
-  const base64 = pem
-    .replace(/-----BEGIN (?:RSA )?PRIVATE KEY-----/g, '')
-    .replace(/-----END (?:RSA )?PRIVATE KEY-----/g, '')
-    .replace(/\s+/g, '');
-
-  if (!base64) {
-    throw new TypeError('GitHub App private key is not a supported PEM private key');
-  }
+  const { isPkcs1, base64 } = normalizeAppPem(pem);
 
   let binary;
   try {
