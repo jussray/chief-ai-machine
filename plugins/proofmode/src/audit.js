@@ -46,6 +46,19 @@ function readmeClaims(input) {
 }
 
 export function classifyRepositoryEvidence(input) {
+  if (input.repositoryIdentityVerified === false) {
+    return {
+      repository: `${input.owner}/${input.repo}`,
+      repositoryUrl: input.repositoryUrl,
+      ref: input.ref,
+      headSha: input.headSha,
+      repositoryIdentityVerified: false,
+      readiness: "evidence_incomplete",
+      layers: LAYERS.map(name => layer(name, "not_proven", "Archive retrieved, but canonical repository identity was not observed.")),
+      nextChecks: ["Read canonical repository metadata before assigning source evidence."],
+      limitations: ["Archive fallback does not independently bind repository identity."],
+    };
+  }
   const paths = input.paths || [];
   const claims = readmeClaims(input);
   const codePaths = paths.filter((path) => SOURCE_DIRS.test(path) || CODE_FILE.test(path));
