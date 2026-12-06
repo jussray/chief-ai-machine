@@ -28,7 +28,8 @@ export function inspectJobs(page, run = null) {
       jobs.some(job => !id(job?.id) || job.status !== 'completed' || !Array.isArray(job.steps) ||
         (run && job.run_id !== run.id) ||
         (run && job.head_sha !== run.head_sha) ||
-        (run && Object.hasOwn(job, 'run_attempt') && job.run_attempt !== run.run_attempt))) {
+        (run && Object.hasOwn(job, 'run_attempt') && job.run_attempt !== run.run_attempt)) ||
+      new Set(jobs.map(job => job.id)).size !== jobs.length) {
     return 'evidence_missing';
   }
   const failed = jobs.filter(job => job.conclusion === 'failure');
@@ -56,21 +57,20 @@ export async function runLane(event, api) {
   const before = await currentMain();
   if (!eligible(observed, before)) return nonAuthorizing('stale_or_superseded');
 
-  const latest = await api(route);
-  if (latest.id !== observed.id || latest.head_sha !== observed.head_sha ||
-      latest.workflow_id !== observed.workflow_id || latest.run_attempt > observed.run_attempt ||
-      latest.run_attempt !== observed.run_attempt || !eligible(latest, before)) {
+  const isObservedAttempt = run => eligible(run, before) && run.id === observed.id &&
+    run.workflow_id === observed.workflow_id && run.run_attempt === observed.run_attempt;
+  if (!isObservedAttempt(await api(route))) {
     return nonAuthorizing('stale_or_superseded');
   }
 
   const attempt = await api(route + '/attempts/' + observed.run_attempt);
-  if (attempt.id !== observed.id || attempt.head_sha !== observed.head_sha ||
-      attempt.workflow_id !== observed.workflow_id || attempt.run_attempt !== observed.run_attempt ||
-      !eligible(attempt, before)) {
+  if (!isObservedAttempt(attempt)) {
     return nonAuthorizing('evidence_missing');
   }
 
   const jobs = await api(route + '/attempts/' + observed.run_attempt + '/jobs?per_page=100');
+  // A rerun can start while collecting jobs without moving main.
+  if (!isObservedAttempt(await api(route))) return nonAuthorizing('stale_or_superseded');
   const classification = inspectJobs(jobs, attempt);
   const after = await currentMain();
   if (after !== before || after !== observed.head_sha) return nonAuthorizing('stale_or_superseded');

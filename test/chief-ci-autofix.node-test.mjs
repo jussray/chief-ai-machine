@@ -46,11 +46,13 @@ test('accepts only exact current Chief Quality Gate main failures', () => {
 test('zero-step failures are review evidence, never retry authority', () => {
   assert.equal(inspectJobs(page([job])), 'startup_review');
   assert.equal(inspectJobs({ ...page([job]), total_count: 101 }), 'evidence_missing');
+  assert.equal(inspectJobs(page([job, { ...job }]), run), 'evidence_missing');
   assert.equal(inspectJobs(page([])), 'evidence_missing');
 });
 
-function fake({ jobs = [job], laterHead = head, latestAttempt = 1 } = {}) {
+function fake({ jobs = [job], laterHead = head, latestAttempt = 1, afterJobsRetry = null } = {}) {
   let branchReads = 0;
+  let jobsRead = false;
   const posts = [];
   return {
     posts,
@@ -59,11 +61,15 @@ function fake({ jobs = [job], laterHead = head, latestAttempt = 1 } = {}) {
         posts.push(path);
         return;
       }
-      if (path.includes('/jobs?')) return page(jobs);
+      if (path.includes('/jobs?')) {
+        jobsRead = true;
+        return page(jobs);
+      }
+      if (path.includes('/attempts/')) return { ...run };
       if (path.includes('/git/ref/')) {
         return { object: { sha: ++branchReads === 1 ? head : laterHead } };
       }
-      return { ...run, run_attempt: branchReads ? latestAttempt : 1 };
+      return jobsRead && afterJobsRetry ? { ...run, ...afterJobsRetry } : { ...run, run_attempt: latestAttempt };
     },
   };
 }
@@ -94,6 +100,23 @@ test('stale head and superseded rerun remain non-mutating', async () => {
   for (const options of [{ laterHead: 'b'.repeat(40) }, { latestAttempt: 2 }]) {
     const { api, posts } = fake(options);
     assert.equal((await runLane(event, api)).state, 'stale_or_superseded');
+    assert.deepEqual(posts, []);
+  }
+});
+
+test('same-head retry starting during job collection invalidates the receipt', async () => {
+  for (const afterJobsRetry of [
+    { run_attempt: 2, status: 'in_progress', conclusion: null },
+    { run_attempt: 2, status: 'completed', conclusion: 'failure' },
+  ]) {
+    const { api, posts } = fake({ afterJobsRetry });
+    assert.deepEqual(await runLane(event, api), {
+      state: 'stale_or_superseded',
+      retryAuthorized: false,
+      mutationAuthorized: false,
+      mergeAuthorized: false,
+      deployAuthorized: false,
+    });
     assert.deepEqual(posts, []);
   }
 });
