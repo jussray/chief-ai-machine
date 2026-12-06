@@ -164,7 +164,7 @@ The disclosure contact is for security issues affecting Juss & Co.-operated serv
 
 Reports will be reviewed and triaged; a response time or bounty is not guaranteed. Please allow time for a safe fix before any public disclosure.
 
-For deployed web services, also see `/.well-known/security.txt`.
+The Chief Worker source names this canonical disclosure URL: [security.txt](https://chief-ai.cloudflare.app/.well-known/security.txt). Keep its reporting contact consistent with this policy. A Cloudflare sign-in page, redirect, or cached copy is not proof that the Worker serves the current policy.
 
 ---
 
@@ -196,14 +196,16 @@ npm run lint  # Code quality and security patterns
 
 ### Manual Testing
 
+The Chief app can be protected by Cloudflare Access. A sign-in or redirect response does not verify application headers; use the approved authenticated verification lane and record the observed Worker version.
+
 1. **CSP Validation**:
    ```bash
-   curl -I https://chief-ai.pages.dev/ | grep -i "content-security-policy"
+   curl -I https://chief.foundercontrolroom.org/ | grep -i "content-security-policy"
    ```
 
 2. **Security Headers**:
    ```bash
-   curl -I https://chief-ai.pages.dev/ | grep -E "X-Frame|X-XSS|X-Content"
+   curl -I https://chief.foundercontrolroom.org/ | grep -E "X-Frame|X-XSS|X-Content"
    ```
 
 3. **Playwright Security Gate**:
