@@ -1,6 +1,7 @@
 // Read-only exact-head CI observation. No release authority.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import {createGithubRead} from '../scripts/github-observation-read.mjs';
 import process from 'node:process';
 export function summarizeHistory(expectedHead, commits, runs, gaps = []) {
   if (!/^[a-f0-9]{40}$/.test(expectedHead) || !Array.isArray(commits) || commits.at(-1) !== expectedHead || new Set(commits).size !== commits.length || commits.some(s=>!/^[a-f0-9]{40}$/.test(s))) throw new Error('invalid_commit_scope');
@@ -81,11 +82,7 @@ async function main(){
  let receipt;
  try{
    if(!GITHUB_TOKEN)throw new Error('missing_read_token');
-   receipt=await collectHistory({repo,pr:Number(PR_NUMBER),head,get:async path=>{
-     const response=await globalThis.fetch('https://api.github.com'+path,{headers:{Authorization:'Bearer '+GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},redirect:'error',signal:globalThis.AbortSignal.timeout(15000)});
-     if(!response.ok)throw new Error('github_http_'+response.status);
-     return response.json();
-   }});
+   receipt=await collectHistory({repo,pr:Number(PR_NUMBER),head,get:createGithubRead({token:GITHUB_TOKEN,timeoutMs:15000})});
  }catch{
    receipt={contract:'juss/ci-history-observation@v1',head,coverage:'INCOMPLETE',gaps:['collection_failed'],authorizesMerge:false,authorizesDeployment:false,productionReadinessProven:false};
    process.exitCode=1;
