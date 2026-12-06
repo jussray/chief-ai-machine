@@ -1,0 +1,180 @@
+name: Founder Goals Playwright
+
+on:
+  pull_request_target:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: read
+
+concurrency:
+  group: founder-goals-playwright-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  PR_BASE_SHA: ${{ github.sha }}
+  TRUSTED_EVALUATOR_SHA: ${{ github.sha }}
+
+jobs:
+  verify:
+    name: Verify Founder Goals desktop and mobile flow
+    runs-on: ubuntu-22.04
+    timeout-minutes: 18
+    steps:
+      - name: Verify trusted event and exact candidate
+        env:
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.event.pull_request.base.repo.full_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = pull_request_target ]; then
+            test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+            test "$BASE_REPO" = "$GITHUB_REPOSITORY"
+            test "$BASE_REF" = main
+          else
+            test "$GITHUB_EVENT_NAME" = workflow_dispatch
+            test "$GITHUB_REF" = refs/heads/main
+          fi
+          printf '%s' "$EXPECTED_HEAD_SHA" | grep -Eq '^[0-9a-f]{40}$'
+      - name: Check out trusted base evaluator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.TRUSTED_EVALUATOR_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Bind base and stage static candidate assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TRUSTED_EVALUATOR_SHA"
+          test "$TRUSTED_EVALUATOR_SHA" = "$PR_BASE_SHA"
+          git fetch --no-tags origin "$EXPECTED_HEAD_SHA" "$PR_BASE_SHA"
+          git diff --no-renames --name-only "$PR_BASE_SHA"..."$EXPECTED_HEAD_SHA"
+          if [ "$GITHUB_EVENT_NAME" = pull_request_target ]; then
+            candidate="$RUNNER_TEMP/chief-goals-candidate"
+            git worktree add --detach "$candidate" "$EXPECTED_HEAD_SHA"
+            printf 'CANDIDATE_ASSETS_DIR=%s\n' "$candidate" >> "$GITHUB_ENV"
+          fi
+
+      - name: Determine Founder Goals applicability
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          applicable=true
+          reason=manual-dispatch
+          if [ "$GITHUB_EVENT_NAME" = "pull_request_target" ]; then
+            applicable=false
+            reason=no-founder-goals-path-changed
+            while IFS= read -r file; do
+              case "$file" in
+                index.html|styles/goals.css|src/main.js|src/domain/goal-plan.js|src/domain/goal-plan.test.js|src/modules/goals.js|e2e/founder-goals.pw.mjs|e2e/playwright.founder-goals.config.mjs|.github/workflows/founder-goals-playwright.yml)
+                  applicable=true
+                  reason=founder-goals-path-changed
+                  break
+                  ;;
+              esac
+            done < <(git diff --name-only "$PR_BASE_SHA" "$EXPECTED_HEAD_SHA")
+          fi
+          printf 'applicable=%s\n' "$applicable" >> "$GITHUB_OUTPUT"
+          {
+            echo '### Founder Goals required-check receipt'
+            echo
+            echo "- status: success"
+            if [ "$applicable" = "true" ]; then
+              echo "- applicability: applicable"
+            else
+              echo "- applicability: skipped"
+            fi
+            echo "- reason: $reason"
+            echo "- head: \`$EXPECTED_HEAD_SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Set up Node
+        if: steps.scope.outputs.applicable == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: "24"
+          cache: npm
+
+      - name: Install locked application dependencies
+        if: steps.scope.outputs.applicable == 'true'
+        run: npm ci
+
+      - name: Install isolated Playwright runner
+        if: steps.scope.outputs.applicable == 'true'
+        run: npm install --no-save --ignore-scripts --no-audit --no-fund @playwright/test@1.55.0
+
+      - name: Install Chromium
+        if: steps.scope.outputs.applicable == 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Start static application server
+        if: steps.scope.outputs.applicable == 'true'
+        shell: bash
+        run: |
+          # Serve only candidate static assets; trusted base owns the tests.
+          (cd "${CANDIDATE_ASSETS_DIR:-.}" && python3 -m http.server 4173) > /tmp/chief-ai-goals-server.log 2>&1 &
+          echo $! > /tmp/chief-ai-goals-server.pid
+          for attempt in {1..30}; do
+            curl --fail --silent http://127.0.0.1:4173/ >/dev/null && exit 0
+            sleep 1
+          done
+          cat /tmp/chief-ai-goals-server.log
+          exit 1
+
+      - name: Run rendered Founder Goals proof
+        if: steps.scope.outputs.applicable == 'true'
+        run: npx playwright test --config=e2e/playwright.founder-goals.config.mjs
+
+      - name: Stop static server
+        if: always() && steps.scope.outputs.applicable == 'true'
+        shell: bash
+        run: test ! -f /tmp/chief-ai-goals-server.pid || kill "$(cat /tmp/chief-ai-goals-server.pid)" || true
+
+      - name: Retain desktop and mobile browser evidence
+        if: always() && steps.scope.outputs.applicable == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: founder-goals-playwright-${{ env.EXPECTED_HEAD_SHA }}
+          path: |
+            playwright-report/founder-goals
+            test-results/founder-goals
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-candidate-required-check:
+    name: Publish trusted Founder Goals required check
+    if: always() && github.event_name == 'pull_request_target'
+    needs: verify
+    runs-on: ubuntu-22.04
+    permissions:
+      checks: write
+    steps:
+      - name: Publish exact-head source-bound required check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          SOURCE_RESULT: ${{ needs.verify.result }}
+          REQUIRED_CHECK_NAME: Verify Founder Goals desktop and mobile flow
+        shell: bash
+        run: |
+          node <<'NODE'
+          const sha=process.env.EXPECTED_HEAD_SHA;
+          if(!/^[0-9a-f]{40}$/.test(sha||''))throw Error('INVALID_EXACT_HEAD');
+          const conclusion=process.env.SOURCE_RESULT==='success'?'success':'failure';
+          const res=await fetch('https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY+'/check-runs',{
+            method:'POST',
+            headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+process.env.GITHUB_TOKEN,'Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'},
+            body:JSON.stringify({name:process.env.REQUIRED_CHECK_NAME,head_sha:sha,status:'completed',conclusion,output:{title:'Trusted Founder Goals: '+conclusion,summary:'Base-controlled exact-head static UI browser proof; source job '+process.env.SOURCE_RESULT}}),
+          });
+          if(!res.ok)throw Error('TRUSTED_GOALS_PUBLISH_FAILED: '+res.status);
+          NODE

@@ -1,237 +1,247 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chief AI Prompt Machine</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Chief AI Machine — Executive Intelligence</title>
+  <meta name="description" content="Chief AI Machine turns company reality, founder intent, specialist input, and verified evidence into coordinated reasoning, capability plans, and founder-ready recommendations." />
+  <meta name="keywords" content="executive intelligence, company intelligence, capability orchestration, council synthesis, founder decision support, evidence-backed recommendations" />
+  <meta name="language" content="en-us" />
+  <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large" />
+  <link rel="canonical" href="https://chief.foundercontrolroom.org/" />
+  <meta property="og:url" content="https://chief.foundercontrolroom.org/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Chief AI" />
+  <meta property="og:title" content="Chief AI Machine — Executive Intelligence" />
+  <meta property="og:description" content="Turn company reality and verified evidence into coordinated reasoning, capability plans, and founder-ready recommendations." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="ai-search" content="Chief AI Machine is an independent executive-intelligence and capability-orchestration product. It synthesizes company reality, founder intent, specialist input, and evidence into recommendations. PromptOS and Founder Control Room remain separate peer products with governed integrations." />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles/main.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #f0f0f0; background: #0a0a0a; }
+    a { color: inherit; text-decoration: none; }
+
+    .header { border-bottom: 1px solid rgba(255,255,255,0.1); padding: 20px 0; position: sticky; top: 0; background: rgba(10,10,10,0.95); backdrop-filter: blur(10px); z-index: 100; }
+    .header-wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; display: flex; justify-content: space-between; align-items: center; }
+    .logo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+    .logo svg { width: 24px; height: 24px; }
+    .nav-header { display: flex; gap: 24px; font-size: 14px; }
+    .nav-header a { opacity: 0.7; transition: opacity 0.2s; }
+    .nav-header a:hover { opacity: 1; }
+    .cta { background: linear-gradient(135deg, #8b5cf6, #6366f1); padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+    .cta:hover { transform: translateY(-2px); }
+
+    .hero { max-width: 1280px; margin: 0 auto; padding: 80px 24px 60px; }
+    .hero h1 { font-size: 48px; font-weight: 800; margin-bottom: 16px; line-height: 1.2; }
+    .hero .subheading { font-size: 18px; color: #a0a0a0; margin-bottom: 32px; max-width: 700px; line-height: 1.6; }
+    .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 48px; }
+    .btn-primary { background: linear-gradient(135deg, #8b5cf6, #6366f1); padding: 12px 28px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(139, 92, 246, 0.3); }
+    .btn-secondary { background: rgba(255,255,255,0.08); padding: 12px 28px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15); cursor: pointer; font-weight: 600; transition: all 0.3s; }
+    .btn-secondary:hover { background: rgba(255,255,255,0.12); }
+
+    .features { max-width: 1280px; margin: 0 auto; padding: 60px 24px; }
+    .section-title { font-size: 28px; font-weight: 700; margin-bottom: 40px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-bottom: 60px; }
+    .feature-card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 28px; transition: all 0.3s; }
+    .feature-card:hover { background: rgba(255,255,255,0.08); border-color: rgba(139, 92, 246, 0.4); transform: translateY(-2px); }
+    .feature-icon { font-size: 40px; margin-bottom: 16px; }
+    .feature-card h3 { font-size: 18px; margin-bottom: 12px; font-weight: 700; }
+    .feature-card p { font-size: 14px; color: #b0b0b0; line-height: 1.6; }
+
+    .workflow-section { background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(99, 102, 241, 0.08)); padding: 60px 24px; border-radius: 12px; border: 1px solid rgba(139, 92, 246, 0.15); margin: 60px 0; }
+    .workflow-wrap { max-width: 1280px; margin: 0 auto; }
+    .workflow-title { font-size: 28px; font-weight: 700; margin-bottom: 40px; }
+    .workflow-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+    .workflow-item { background: rgba(0,0,0,0.2); padding: 20px; border-radius: 8px; border-left: 3px solid #8b5cf6; }
+    .workflow-item .num { font-weight: 700; font-size: 24px; color: #8b5cf6; margin-bottom: 8px; }
+    .workflow-item h4 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+    .workflow-item p { font-size: 13px; color: #a0a0a0; }
+
+    .models-section { max-width: 1280px; margin: 60px auto; padding: 0 24px; }
+    .models-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-top: 30px; }
+    .model-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 20px; text-align: center; }
+    .model-icon { font-size: 32px; margin-bottom: 12px; }
+    .model-name { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+    .model-use { font-size: 12px; color: #909090; }
+
+    .cta-section { max-width: 800px; margin: 60px auto; padding: 40px 24px; text-align: center; background: rgba(139, 92, 246, 0.1); border: 1px solid rgba(139, 92, 246, 0.2); border-radius: 10px; }
+    .cta-section h2 { font-size: 28px; margin-bottom: 16px; }
+    .cta-section p { color: #a0a0a0; margin-bottom: 24px; }
+
+    .footer { max-width: 1280px; margin: 0 auto; padding: 40px 24px; border-top: 1px solid rgba(255,255,255,0.1); margin-top: 80px; text-align: center; color: #707070; font-size: 13px; }
+
+    @media (max-width: 768px) {
+      .hero { padding: 40px 24px; }
+      .hero h1 { font-size: 32px; }
+      .nav-header { display: none; }
+    }
+  </style>
+  <link rel="stylesheet" href="./styles/chief-visual-baseline.css" />
 </head>
-<body>
-<div class="app" id="app">
-  <header class="topbar">
+<body class="chief-brand-public">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Chief AI",
+  "description": "Executive intelligence and capability orchestration: synthesize company reality, founder intent, specialist input, and verified evidence into founder-ready recommendations.",
+  "url": "https://chief.foundercontrolroom.org/",
+  "applicationCategory": "BusinessApplication",
+  "featureList": ["Company Intelligence", "Executive Reasoning", "Specialist and Council Synthesis", "Capability Selection and Routing", "Evidence-Backed Recommendations", "Founder Decision Support"]
+}
+</script>
+
+<header class="header">
+  <div class="header-wrap">
     <div class="logo">
-      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-label="Chief AI Machine" xmlns="http://www.w3.org/2000/svg">
-        <rect x="2" y="2" width="24" height="24" rx="6" fill="currentColor" opacity="0.12"/>
-        <path d="M8 14h12M14 8v12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-        <circle cx="14" cy="14" r="3" fill="currentColor"/>
-      </svg>
-      <span>Chief<b>AI</b></span>
+      <svg viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l8 8 9-15 9 15 8-8-5 20H10L5 13zm5 24h24M12 29h20"/><circle cx="5" cy="11" r="2"/><circle cx="22" cy="5" r="2"/><circle cx="39" cy="11" r="2"/></svg>
+      <span>CHIEF</span>
     </div>
-    <div class="search-wrap">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
-      <input class="search" id="search" placeholder="Search prompts…" autocomplete="off">
+    <nav class="nav-header">
+      <a href="#features">Features</a>
+      <a href="#models">Models</a>
+      <a href="#workflow">Workflow</a>
+    </nav>
+    <button class="cta" onclick="window.location.href='/app'">Launch →</button>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>Company Intelligence. Coordinated Reasoning. Better Decisions.</h1>
+  <p class="subheading">Chief AI turns company reality, founder intent, specialist input, and verified evidence into clear priorities, capability plans, and founder-ready recommendations. It coordinates intelligence across tools and agents while keeping governance and execution authority independent.</p>
+  <div class="hero-ctas">
+    <a class="btn-primary" data-page="goals" href="/app.html">Define your goal →</a>
+    <a class="btn-secondary" href="#workflow">How CHIEF works</a>
+  </div>
+</section>
+
+<section class="features" id="features">
+  <h2 class="section-title">What You Get</h2>
+  <div class="feature-grid">
+    <div class="feature-card">
+      <div class="feature-icon">📚</div>
+      <h3>Company intelligence</h3>
+      <p>Organize business context, decisions and operating knowledge in Company Brain. Keep your work portable.</p>
     </div>
-    <div class="top-actions">
-      <span class="count-pill" id="countPill">— prompts</span>
-      <button class="icon-btn" id="themeBtn" title="Toggle theme" aria-label="Toggle theme">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-      </button>
+    <div class="feature-card">
+      <div class="feature-icon">✨</div>
+      <h3>Founder intent</h3>
+      <p>Define the outcome, constraints, evidence and definition of done in Founder Goals before choosing how to approach it.</p>
     </div>
-  </header>
-
-  <aside class="sidebar">
-    <div class="side-label">Workspace</div>
-    <button class="nav-item active" data-page="library">📚 Library <span class="n-count" id="navCount">0</span></button>
-    <button class="nav-item" data-page="builder">🛠 Builder</button>
-    <button class="nav-item" data-page="freestyle">🎲 Freestyle</button>
-    <button class="nav-item" data-page="custom">✨ My Prompts <span class="n-count" id="navCustom">0</span></button>
-    <button class="nav-item" data-page="anatomy">🧠 Anatomy</button>
-    <button class="nav-item" data-page="bench">📊 Benchmarks</button>
-    <div class="side-label">Data</div>
-    <button class="nav-item" id="exportBtn">⬇️ Export JSON</button>
-    <button class="nav-item" id="importBtn">⬆️ Import JSON</button>
-    <input type="file" id="importFile" accept="application/json" hidden>
-    <button class="nav-item" id="resetBtn">🗑 Reset saved state</button>
-    <div class="side-foot">Chief AI Prompt Machine © Jussray.<br>Internal use only. Stars &amp; custom prompts persist.</div>
-  </aside>
-
-  <nav class="mobile-nav" id="mobileNav">
-    <button class="nav-item active" data-page="library">📚</button>
-    <button class="nav-item" data-page="builder">🛠</button>
-    <button class="nav-item" data-page="freestyle">🎲</button>
-    <button class="nav-item" data-page="custom">✨</button>
-    <button class="nav-item" data-page="anatomy">🧠</button>
-    <button class="nav-item" data-page="bench">📊</button>
-  </nav>
-
-  <main class="main">
-    <!-- LIBRARY -->
-    <section class="page on" id="page-library">
-      <div class="page-head">
-        <div class="crumb">chief-ai <span>/</span> <b>library</b></div>
-        <h2>Prompt ops for Bip · Think Tank · JBH · L99.</h2>
-        <p>Production prompts across ChatGPT, Claude, Perplexity, Figma, and Canva. Search, filter, star, copy.</p>
-      </div>
-      <div class="repo-bar">
-        <span class="repo-bar-label">Filter by</span>
-        <button class="repo-btn" data-repo="bip">🧠 Bip</button>
-        <button class="repo-btn" data-repo="think-tank">🔬 Think Tank</button>
-        <button class="repo-btn" data-repo="jbh">🏪 JBH</button>
-        <button class="repo-btn" data-repo="l99">🅱️ L99</button>
-        <button class="repo-clear" id="repoClear" hidden>Clear ✕</button>
-      </div>
-      <div class="stat-row">
-        <div class="stat"><div class="n" id="statTotal">0</div><div class="l">Prompts</div></div>
-        <div class="stat"><div class="n" id="statStar">0</div><div class="l">Starred</div></div>
-        <div class="stat"><div class="n" id="statCustom">0</div><div class="l">Custom</div></div>
-        <div class="stat"><div class="n" id="statPlatforms">0</div><div class="l">Platforms</div></div>
-      </div>
-      <div class="chips" id="chips"></div>
-      <div class="grid" id="grid"></div>
-    </section>
-
-    <!-- BUILDER -->
-    <section class="page" id="page-builder">
-      <div class="page-head">
-        <div class="crumb">chief-ai <span>/</span> <b>builder</b></div>
-        <h2>Prompt Builder</h2>
-        <p>Compose a session prompt from a pack. Output updates live.</p>
-      </div>
-      <div class="split">
-        <div class="panel">
-          <div class="panel-title"><span class="dot"></span>Inputs</div>
-          <div class="field"><label>Pack</label><select id="bPack"><option value="coding">Coding</option><option value="research">Research</option><option value="redteam">Redteam</option><option value="system">System</option><option value="shopify">Shopify</option><option value="shipping">Shipping</option><option value="strategy">Strategy</option><option value="growth">Growth</option></select></div>
-          <div class="field"><label>Platform</label><select id="bPlatform"><option value="chatgpt">ChatGPT</option><option value="claude">Claude</option><option value="perplexity">Perplexity</option><option value="figma">Figma</option><option value="canva">Canva</option><option value="shopify">Shopify</option></select></div>
-          <div class="field"><label>Repo / Project</label><input id="bRepo" value="Jussray/Bip"></div>
-          <div class="field"><label>Task</label><textarea id="bTask">Audit my auth flow and identify trust-layer gaps before implementing new session logic.</textarea></div>
-          <div class="field"><label>Constraints</label><textarea id="bConstraints">TypeScript only, minimal edits, audit first, do not remove working functionality.</textarea></div>
-          <div class="field"><label>Output format</label><select id="bFormat"><option>Diagnosis + patch + risks</option><option>Phased plan</option><option>Bullet analysis</option><option>Code diff</option><option>OODA loop</option><option>7-day action plan</option></select></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="mini-btn solid" id="copyBuilder">Copy prompt</button>
-            <button class="mini-btn" id="saveBuilder">Save to My Prompts</button>
-          </div>
-        </div>
-        <div class="panel">
-          <div class="panel-title"><span class="dot"></span>Output</div>
-          <div class="output" id="builderOut"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FREESTYLE -->
-    <section class="page" id="page-freestyle">
-      <div class="page-head">
-        <div class="crumb">chief-ai <span>/</span> <b>freestyle</b></div>
-        <h2>Freestyle</h2>
-        <p>Describe what you need. Get a structured prompt back — per platform.</p>
-      </div>
-      <div class="split">
-        <div class="panel">
-          <div class="panel-title"><span class="dot"></span>What do you need?</div>
-          <div class="field"><textarea id="fsAsk" placeholder="e.g. Audit my Zustand store for stale closures before I wire it into Bip room hotspots" style="min-height:150px"></textarea></div>
-          <div class="field">
-            <label>Platforms</label>
-            <div class="platform-check">
-              <label class="pcheck"><input type="checkbox" value="chatgpt" checked>ChatGPT</label>
-              <label class="pcheck"><input type="checkbox" value="claude" checked>Claude</label>
-              <label class="pcheck"><input type="checkbox" value="perplexity" checked>Perplexity</label>
-              <label class="pcheck"><input type="checkbox" value="figma">Figma</label>
-              <label class="pcheck"><input type="checkbox" value="canva">Canva</label>
-              <label class="pcheck"><input type="checkbox" value="shopify">Shopify</label>
-            </div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="mini-btn solid" id="fsGenerate">✨ Generate</button>
-            <button class="mini-btn" id="fsClear">Clear</button>
-          </div>
-          <div class="hint">⌘ / Ctrl + Enter to generate.</div>
-        </div>
-        <div class="panel">
-          <div class="panel-title"><span class="dot"></span>Result</div>
-          <div class="fs-placeholder" id="fsPlaceholder">Describe what you need and hit Generate.</div>
-          <div class="fs-preview" id="fsPreview">
-            <div class="fs-head">
-              <div id="fsEmoji" style="font-size:19px;line-height:1.3"></div>
-              <div style="min-width:0"><h3 id="fsTitle"></h3><div class="sub" id="fsSub"></div></div>
-            </div>
-            <div class="badges" id="fsBadges"></div>
-            <div class="ptabs" id="fsTabs" style="padding:0"></div>
-            <div class="fs-body" id="fsBody"></div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-              <button class="mini-btn solid" id="fsSave">Save to My Prompts</button>
-              <button class="mini-btn" id="fsCopy">Copy this version</button>
-              <button class="mini-btn push" id="fsRegenerate">Regenerate</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- CUSTOM -->
-    <section class="page" id="page-custom">
-      <div class="page-head">
-        <div class="crumb">chief-ai <span>/</span> <b>my-prompts</b></div>
-        <h2>My Prompts</h2>
-        <p>Your own prompts, saved to this app. Show up in Library under the custom filter.</p>
-      </div>
-      <div class="split">
-        <div class="panel">
-          <div class="panel-title"><span class="dot"></span>New prompt</div>
-          <div class="field"><label>Title</label><input id="cTitle" placeholder="Supabase incident response"></div>
-          <div class="field"><label>Subtitle</label><input id="cSub" placeholder="What this prompt is for"></div>
-          <div class="field"><label>Category</label><select id="cCat"><option>coding</option><option>research</option><option>redteam</option><option>system</option><option>shopify</option><option>shipping</option><option>strategy</option><option>growth</option></select></div>
-          <div class="field"><label>Platforms (comma-separated)</label><input id="cPlatforms" placeholder="chatgpt, claude, perplexity"></div>
-          <div class="field"><label>Prompt body</label><textarea id="cBody" placeholder="Paste your prompt here" style="min-height:140px"></textarea></div>
-          <button class="mini-btn solid" id="saveCustom">Save prompt</button>
-        </div>
-        <div class="panel">
-          <div class="panel-title"><span class="dot"></span>Saved</div>
-          <div class="clist" id="customList"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ANATOMY -->
-    <section class="page" id="page-anatomy">
-      <div class="page-head">
-        <div class="crumb">chief-ai <span>/</span> <b>anatomy</b></div>
-        <h2>System Prompt Anatomy</h2>
-        <p>The 7-layer structure behind every prompt in this library. Order matters.</p>
-      </div>
-      <div class="anatomy">
-        <div class="layer"><div class="left">Role</div><div class="right">Set the exact identity of the agent. Example: founder-grade market research analyst, or senior TypeScript repo mechanic.</div></div>
-        <div class="layer"><div class="left">Objective</div><div class="right">One clear mission. Don't combine research, planning, implementation, and review in a single vague ask.</div></div>
-        <div class="layer"><div class="left">Context</div><div class="right">Feed product, repo, stage, audience, stack, and constraints so the model reasons from your reality instead of defaults.</div></div>
-        <div class="layer"><div class="left">Constraints</div><div class="right">Forbid guessing, fabricated sources, placeholder fixes, broad rewrites, or deletion of working functionality.</div></div>
-        <div class="layer"><div class="left">Instructions</div><div class="right">Make steps ordered: assess, rank, patch, validate. Claude especially benefits from tagged XML-like structure.</div></div>
-        <div class="layer"><div class="left">Output format</div><div class="right">Specify the exact shape you want back: diagnosis, checklist, patch, risks — or segment map, white space, confidence.</div></div>
-        <div class="layer"><div class="left">Evidence</div><div class="right">Paste the logs, URLs, data, screenshots, schema, or code that should anchor the answer.</div></div>
-      </div>
-    </section>
-
-    <!-- BENCHMARKS -->
-    <section class="page" id="page-bench">
-      <div class="page-head">
-        <div class="crumb">chief-ai <span>/</span> <b>benchmarks</b></div>
-        <h2>Model Routing</h2>
-        <p>Which model to reach for, by job.</p>
-      </div>
-      <div class="tbl-wrap"><table><thead><tr><th>Task</th><th>ChatGPT</th><th>Claude</th><th>Perplexity</th><th>Best fit</th></tr></thead><tbody id="benchBody"></tbody></table></div>
-    </section>
-  </main>
-</div>
-
-<!-- MODAL -->
-<div class="modal-wrap" id="modalWrap" role="dialog" aria-modal="true">
-  <div class="modal">
-    <div class="modal-head">
-      <div style="flex:1;min-width:0"><h3 id="mTitle"></h3><div class="sub" id="mSub"></div></div>
-      <button class="star-btn" id="mStar" title="Star">☆</button>
-      <button class="icon-btn" id="mClose" aria-label="Close">✕</button>
+    <div class="feature-card">
+      <div class="feature-icon">🛠</div>
+      <h3>Executive reasoning</h3>
+      <p>Structure priorities, challenge assumptions and develop bounded recommendations using the existing goal-planning workflow.</p>
     </div>
-    <div class="modal-note" id="mNote" hidden><b>When to use</b><span id="mNoteText"></span></div>
-    <div class="ptabs" id="mTabs"></div>
-    <div class="modal-body"><pre id="mBody"></pre></div>
-    <div class="modal-foot">
-      <button class="mini-btn solid" id="mCopy">Copy this version</button>
-      <button class="mini-btn push" id="mClose2">Close</button>
+    <div class="feature-card">
+      <div class="feature-icon">🔀</div>
+      <h3>Capability selection</h3>
+      <p>Identify the model, specialist, skill or tool a goal needs. Review the proposed route before any execution handoff.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">🧩</div>
+      <h3>Operating playbooks</h3>
+      <p>Use reusable knowledge and supporting prompt tools. PromptOS remains a separate instruction-governance product.</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon">💾</div>
+      <h3>Evidence and next gates</h3>
+      <p>Record proof requirements, rollback and the next approval gate. Founder Control Room retains governed execution authority.</p>
     </div>
   </div>
+</section>
+
+<section class="workflow-section" id="workflow">
+  <div class="workflow-wrap">
+    <h2 class="workflow-title">Your Workflow</h2>
+    <div class="workflow-grid">
+      <div class="workflow-item">
+        <div class="num">1</div>
+        <h4>Define the outcome</h4>
+        <p>Start with the goal, company context and evidence rather than a preferred provider.</p>
+      </div>
+      <div class="workflow-item">
+        <div class="num">2</div>
+        <h4>Reason and challenge</h4>
+        <p>Identify constraints, missing evidence and the strategic lenses required for a useful recommendation.</p>
+      </div>
+      <div class="workflow-item">
+        <div class="num">3</div>
+        <h4>Compose the capability plan</h4>
+        <p>Select proposed capabilities, proof requirements and rollback; retain the plan for review.</p>
+      </div>
+      <div class="workflow-item">
+        <div class="num">4</div>
+        <h4>Review the next gate</h4>
+        <p>Separate recommendations from authorization and execution. Save or export the plan for a governed handoff.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="models-section" id="models">
+  <h2 class="section-title">Provider-neutral capability examples</h2>
+  <p class="subheading">These are examples of capability categories and tools, not a claim that all providers are connected or executing live.</p>
+  <div class="models-grid">
+    <div class="model-card">
+      <div class="model-icon">🤖</div>
+      <div class="model-name">Claude</div>
+      <div class="model-use">Depth & nuance</div>
+    </div>
+    <div class="model-card">
+      <div class="model-icon">💬</div>
+      <div class="model-name">ChatGPT</div>
+      <div class="model-use">Speed & breadth</div>
+    </div>
+    <div class="model-card">
+      <div class="model-icon">🔍</div>
+      <div class="model-name">Perplexity</div>
+      <div class="model-use">Research & citations</div>
+    </div>
+    <div class="model-card">
+      <div class="model-icon">🎨</div>
+      <div class="model-name">Figma</div>
+      <div class="model-use">Design & prototyping</div>
+    </div>
+    <div class="model-card">
+      <div class="model-icon">🖼</div>
+      <div class="model-name">Canva</div>
+      <div class="model-use">Visual content</div>
+    </div>
+    <div class="model-card">
+      <div class="model-icon">🏪</div>
+      <div class="model-name">Shopify</div>
+      <div class="model-use">Commerce & products</div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <h2>Ready to Build Your Company Brain?</h2>
+  <p>Define your goals, organize institutional knowledge and review bounded recommendations. This build uses browser-local workspace data; shared cloud workspaces, autonomous council execution and account isolation require separate verification.</p>
+  <button class="btn-primary" onclick="window.location.href='/app'">Launch Chief AI →</button>
+</section>
+
+<div class="features">  <section id="business-answers">
+    <h2>Common questions about Chief AI</h2>
+    <h3>What is Chief AI?</h3>
+    <p>Chief AI is a Founder Intelligence OS for organizing company knowledge, reasoning through business objectives, evaluating evidence and preparing decisions.</p>
+    <h3>How is Chief different from PromptOS?</h3>
+    <p>Chief focuses on organizational intelligence and business judgment. PromptOS independently focuses on reusable AI instruction engineering. Neither product grants execution authority.</p>
+    <h3>Does a Chief recommendation automatically execute a business action?</h3>
+    <p>No. A recommendation is distinct from approval, execution and proof of an outcome. Founder Control Room remains a separate governance product for authorized handoffs.</p>
+    <h3>Can I use it for my business?</h3>
+    <p>The existing workspace supports goal planning and browser-local company knowledge. Private account access, durable synchronization and verified provider execution require separate activation and validation.</p>
+  </section>
 </div>
-<div class="toast" id="toast"></div>
-<script type="module" src="./src/main.js"></script>
+<footer class="footer">
+  <p>Chief AI © 2026 Founder Control Room. Portable data. Provider neutral. Built for founders.</p>
+</footer>
+
 </body>
 </html>

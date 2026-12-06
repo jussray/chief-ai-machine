@@ -1,80 +1,51 @@
 # Chief AI Prompt Machine
 
-Chief AI Prompt Machine is Jussray’s founder prompt-operations system for Se’kret Bip, Think Tank, Juss Beautiful Hair, and L99.
+## Verification and disclosure standards
 
-The current application is a vanilla JavaScript SPA containing the prompt library, Builder, Freestyle template selection, benchmarks, and browser-local custom prompt state. Treat it as a prototype until private access control, server-side prompt storage, and real model execution are implemented and verified.
+Source compatibility, CI, deployment and runtime proof are distinct. Reconcile current heads, preserve historical evidence and concurrent work, and never count skipped checks as passes. Chief AI proposes; FCR governs execution. Apply Sauce Guard to public disclosures; exclude credentials and private operational details.
 
-## Founder operating stack
 
-The shared decision protocol is:
+> **Copyright © 2024–2026 Juss Ray. All rights reserved.**
+> This is proprietary software. No license to use, copy, modify, distribute,
+> sublicense, or create derivative works is granted. See [LICENSE](LICENSE).
 
-```text
-/garyvee lindymode redteam l99 redteam ooda
-```
+Chief AI Machine is Juss Ray’s standalone executive-intelligence and capability-orchestration product. It turns company reality, founder intent, specialist input, and verified evidence into coordinated reasoning, council synthesis, capability plans, and founder-ready recommendations.
 
-The first redteam attacks the premise. The second attacks the chosen implementation plan. The canonical specification is [`docs/OPERATING_MODES.md`](./docs/OPERATING_MODES.md).
+Chief owns the reasoning and capability-selection plane: company intelligence, cross-examination, prioritization, specialist/model/agent/skill/tool routing, and evidence-backed recommendations. It does not own repository truth, approvals, deployment, or execution authority; Founder Control Room retains those responsibilities. PromptOS is a separate, independent instruction-governance product. Chief may integrate with PromptOS through explicit peer contracts, but PromptOS catalogs, mission compilation, and instruction governance are not Chief’s product identity or embedded application surface.
 
-## Vision and executable guardrails
+The current repository contains prototype UI and domain slices. Do not describe provider execution, autonomous council runtime, durable multi-tenant storage, or complete production integrations as implemented unless exact repository and runtime evidence proves them.
 
-- [`docs/VISION.md`](./docs/VISION.md) — product north star, present stage, and promises
-- [`docs/GUARDRAILS.md`](./docs/GUARDRAILS.md) — guardrail IDs, enforcement, and verification contract
-- [`src/config/visionGuardrails.js`](./src/config/visionGuardrails.js) — runtime registry and bounded import validation
-- [`tests/guardrails.spec.js`](./tests/guardrails.spec.js) — Playwright verification
+## Private Friend Mode pilot
 
-Run:
+Tell Tales has a first-party, text-only workspace route behind the existing confirmed-account boundary, origin check, and the default-off `CHIEF_PRIVATE_FRIEND_ENABLED` flag. It reuses Chief’s local life/build priority resolver and shows one small move without echoing, saving, or forwarding the note. The signed-out local shell is unchanged. This pilot does not include provider-backed voice, memory, a sending adapter, or nudges. It does not add or change production bindings.
 
-```bash
-npm install
-npx playwright install chromium
-npm run test:guardrails
-```
+Run `node --test test/chief-private-friend.node.mjs` to exercise the route with a synthetic identity provider. A real signed-in preview and exact hosted checks are separate release requirements. Roll back by leaving the flag unset or reverting the review commit; no Friend Mode storage migration is involved.
 
-## Repository-loaded contracts
+## Global operating contracts
 
-- [`CLAUDE.md`](./CLAUDE.md) — Claude and Claude Code repository contract
+- [`CLAUDE.md`](./CLAUDE.md) — Claude / Claude Code global operating contract
 - [`AGENTS.md`](./AGENTS.md) — Codex, ChatGPT agents, and GitHub-connected repository agents
-
-## Portable global contracts
-
-Copy these into other repositories when the same founder operating contract should apply:
-
-- [`global/GLOBAL_AI.md`](./global/GLOBAL_AI.md) — provider-neutral global contract
-- [`global/CLAUDE.md`](./global/CLAUDE.md) — portable Claude repository instructions
-- [`global/AGENTS.md`](./global/AGENTS.md) — portable agent repository instructions
-
-Project-local instructions may add stricter rules. They must not weaken privacy, security, evidence, approval, provenance, rollback, or truthfulness requirements.
-
-## Global provider guides
-
-- [`global/providers/CLAUDE.md`](./global/providers/CLAUDE.md)
-- [`global/providers/CODEX.md`](./global/providers/CODEX.md)
-- [`global/providers/CHATGPT.md`](./global/providers/CHATGPT.md)
-- [`global/providers/OPENAI.md`](./global/providers/OPENAI.md)
-- [`global/providers/ANTHROPIC.md`](./global/providers/ANTHROPIC.md)
-- [`global/providers/PERPLEXITY.md`](./global/providers/PERPLEXITY.md)
-- [`global/providers/GITHUB.md`](./global/providers/GITHUB.md)
-
-These distinguish product-level tools such as Claude, Codex, and ChatGPT from provider platforms such as Anthropic and OpenAI. One may be the interface while another owns the API boundary. Apparently naming layers precisely is still cheaper than debugging them later.
-
-## Shared doctrine
-
-- [`docs/OPERATING_MODES.md`](./docs/OPERATING_MODES.md) — founder mode definitions and two-pass redteam sequence
+- [`docs/OPERATING_MODES.md`](./docs/OPERATING_MODES.md) — `/garyvee`, `lindymode`, `redteam`, `l99`, and `ooda`
 - [`docs/PLATFORM_ROUTING.md`](./docs/PLATFORM_ROUTING.md) — provider roles and cross-tool handoffs
-- [`docs/REPO_ROLLOUT.md`](./docs/REPO_ROLLOUT.md) — downstream repository PRs, exclusions, and merge discipline
+
+## Strategy and research
+
+- [`docs/industry-signals/ai-tooling-under-the-radar-2026.md`](./docs/industry-signals/ai-tooling-under-the-radar-2026.md) — canonical evidence-ranked under-the-radar AI tooling trends, risks, and product opportunities
 
 ## Platform guides
 
 - [`docs/CHATGPT.md`](./docs/CHATGPT.md)
 - [`docs/PERPLEXITY.md`](./docs/PERPLEXITY.md)
-- [`docs/GITHUB.md`](./docs/GITHUB.md)
 - [`docs/FIGMA.md`](./docs/FIGMA.md)
 - [`docs/CANVA.md`](./docs/CANVA.md)
 - [`docs/SHOPIFY.md`](./docs/SHOPIFY.md)
-
-The repository-loaded files are instructions for compatible agents. The global provider guides are portable contracts. The platform guides are deeper human-readable handoff documents and may need to be supplied manually to tools that do not automatically read repository files.
 
 ## Prime directive
 
 > Use them. Do not depend on them.
 
 Providers are replaceable capabilities. Product truth, project boundaries, private data, durable memory, and founder decisions must remain portable and controlled.
+
+## License
+
+Copyright © 2024–2026 Juss Ray. All rights reserved. Proprietary software — see [LICENSE](LICENSE).
