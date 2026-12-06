@@ -23,3 +23,14 @@ describe('CHIEF living workspace presentation contract', () => {
     expect(css).not.toContain('url(');
   });
 });
+
+it('fits the complete landscape on every viewport without cropping or stretching',()=>{
+ const html=read('app.html');
+ const css=read('styles/chief-living-workspace.css');
+ expect(html).toContain('class="chief-scene-plate"');
+ expect(html).toContain('preserveAspectRatio="xMidYMid meet"');
+ expect(html).not.toContain('preserveAspectRatio="xMidYMid slice"');
+ expect(css).toContain('width:min(100vw,177.7777778dvh)');
+ expect(css).toContain('aspect-ratio:16/9');
+ expect(css).toContain('transform:translate(-50%,-50%)');
+});
