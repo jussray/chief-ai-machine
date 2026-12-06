@@ -34,3 +34,12 @@ test('system reduced-motion preference overrides scenery motion and responsive l
   await expect(page.locator('#goalForm [name="goal"]')).toBeEditable();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
 });
+
+test('scenery fits the full SVG viewBox across portrait and landscape', async ({page}) => {
+  for (const viewport of [{width:320,height:568},{width:390,height:844},{width:693,height:320},{width:1366,height:768}]) {
+    await page.setViewportSize(viewport);
+    await page.goto('/app.html',{waitUntil:'domcontentloaded'});
+    await expect(page.locator('.chief-mountains')).toHaveAttribute('preserveAspectRatio','xMidYMid meet');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1)).toBe(true);
+  }
+});
