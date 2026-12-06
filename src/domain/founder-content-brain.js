@@ -272,6 +272,11 @@ function normalizeClaims(claims, internalEvidence, sourceCommitSha) {
     reject(['public_claims must contain at least one claim']);
   }
   if (claims.length > 8) reject(['public_claims may contain at most 8 claims']);
+  for (let index = 0; index < claims.length; index += 1) {
+    if (!Object.prototype.hasOwnProperty.call(claims, index)) {
+      reject([`public_claims[${index}] is missing; every claim must be supplied`]);
+    }
+  }
 
   return claims.map((claim, index) => {
     const claimId = asTrimmedString(claim?.claim_id).toLowerCase();
