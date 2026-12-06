@@ -99,8 +99,8 @@ export async function handleAccount(request,env,fetchImpl=fetch){
  try{
   if(p==='/signup'&&env.CHIEF_PUBLIC_SIGNUP_ENABLED!=='true')return page('Registration not open','<a href="/login">Sign in</a>',403);
   if(p==='/login'||p==='/signup')return form(p.slice(1),p==='/login'&&await chatgptReady(c,env,fetchImpl));
-  if(p==='/account/chatgpt/start')return chatgptStart(c,env,fetchImpl);
-  if(p==='/account/chatgpt/callback')return chatgptCallback(request,url,c,env,fetchImpl);
+  if(p==='/account/chatgpt/start')return await chatgptStart(c,env,fetchImpl);
+  if(p==='/account/chatgpt/callback')return await chatgptCallback(request,url,c,env,fetchImpl);
   if(p==='/account/request-code'||p==='/account/verify'){
    if(!request.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded'))return page('Invalid request','',415);
    const text=await request.text();if(text.length>2048)return page('Invalid request','',413);
