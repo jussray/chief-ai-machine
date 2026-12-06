@@ -1,0 +1,6 @@
+# Standalone Chief public front door
+Only the standalone vanity hostname's public homepage, login and signup are in scope. Nothing here changes the FCR-hosted Chief origin, its Access policy, the Chief Site's audience, the account provider, or a session.
+
+Before any production route change, verify the current Cloudflare Single Redirect precedence. The existing Chief short-URL redirect acts ahead of the Worker and currently sends all paths to the FCR-hosted Chief origin. A Worker deployment alone will not switch the vanity experience. The approved route change must exclude only the standalone hostname's exact `/`, `/login`, and `/signup` paths from that redirect; leave every other path and hostname unchanged. Validate this exact exclusion and retain the previous rule version for rollback before changing provider state.
+
+The homepage stays on the standalone hostname. Direct read-only login and signup hand off to the fixed Chief Site paths with no caller query, referrer or session transfer. Private workspace/API and unsafe methods are never served by the public Worker. After approved deployment, verify all three vanity paths, the existing FCR-hosted root and signed-out private boundaries independently. Reinstating the previous provider rule is a separate protected rollback.

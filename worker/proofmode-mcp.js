@@ -26,9 +26,9 @@ const AUDIT_TOOL = {
   inputSchema: {
     type: 'object',
     properties: {
-      owner: { type: 'string', minLength: 1, description: 'GitHub repository owner.' },
-      repo: { type: 'string', minLength: 1, description: 'GitHub repository name.' },
-      ref: { type: 'string', minLength: 1, description: 'Optional branch, tag, or commit SHA.' },
+      owner: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S', description: 'GitHub repository owner.' },
+      repo: { type: 'string', minLength: 1, maxLength: 120, pattern: '\\S', description: 'GitHub repository name.' },
+      ref: { type: 'string', minLength: 1, maxLength: 200, pattern: '\\S', description: 'Optional branch, tag, or commit SHA.' },
       acknowledges: {
         type: 'array',
         maxItems: 50,
@@ -70,6 +70,7 @@ const DOCUMENTATION_TOOL = {
         type: 'string',
         minLength: 4,
         maxLength: 1000,
+        pattern: '\\S[\\s\\S]{2,}\\S',
         description: 'One focused public documentation question. Do not include secrets or proprietary source code.',
       },
     },
@@ -392,17 +393,17 @@ function validateAuditArguments(args) {
   if (
     typeof args.owner !== 'string'
     || !args.owner.trim()
-    || args.owner.trim().length > 120
+    || args.owner.length > 120
     || typeof args.repo !== 'string'
     || !args.repo.trim()
-    || args.repo.trim().length > 120
+    || args.repo.length > 120
   ) {
     return jsonRpcError(null, -32602, 'audit_repository requires non-empty owner and repo strings.');
   }
   if (args.ref !== undefined && (
     typeof args.ref !== 'string'
     || !args.ref.trim()
-    || args.ref.trim().length > 200
+    || args.ref.length > 200
   )) {
     return jsonRpcError(null, -32602, 'audit_repository ref must be a non-empty string of at most 200 characters.');
   }
@@ -411,9 +412,11 @@ function validateAuditArguments(args) {
   }
   if (Array.isArray(args.acknowledges) && (
     args.acknowledges.length > 50
-    || !args.acknowledges.every((value) => typeof value === 'string')
+    || !args.acknowledges.every((value) => typeof value === 'string'
+      && new RegExp(AUDIT_TOOL.inputSchema.properties.acknowledges.items.pattern).test(value))
+    || new Set(args.acknowledges.map((value) => value.toLowerCase())).size !== args.acknowledges.length
   )) {
-    return jsonRpcError(null, -32602, 'audit_repository acknowledges must contain at most 50 receipt ID strings.');
+    return jsonRpcError(null, -32602, 'audit_repository acknowledges must contain at most 50 distinct UUIDv4 receipt IDs.');
   }
   return null;
 }
@@ -429,15 +432,15 @@ function validateDocumentationArguments(args) {
   }
   if (
     typeof args.libraryId !== 'string'
-    || !/^\/[A-Za-z0-9._@/-]+$/.test(args.libraryId.trim())
-    || args.libraryId.trim().length > 240
+    || !new RegExp(DOCUMENTATION_TOOL.inputSchema.properties.libraryId.pattern).test(args.libraryId)
+    || args.libraryId.length > 240
   ) {
     return jsonRpcError(null, -32602, 'lookup_dependency_docs requires an exact Context7 libraryId beginning with /.');
   }
   if (
     typeof args.query !== 'string'
-    || args.query.trim().length < 4
-    || args.query.trim().length > 1000
+    || !new RegExp(DOCUMENTATION_TOOL.inputSchema.properties.query.pattern).test(args.query)
+    || args.query.length > 1000
   ) {
     return jsonRpcError(null, -32602, 'lookup_dependency_docs query must be between 4 and 1000 characters.');
   }
@@ -527,7 +530,7 @@ async function dispatch(message, deps, env, protocol) {
 
   if (method === 'tools/call') {
     const toolName = params?.name;
-    const args = params?.arguments || {};
+    const args = params?.arguments === undefined ? {} : params.arguments;
 
     if (toolName === CUSTOMER_START_TOOL.name) {
       if (!isRecord(args) || Object.keys(args).length !== 0) {
