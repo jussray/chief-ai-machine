@@ -42,13 +42,19 @@ export async function collectHistory({repo,pr,head,get,maxRequests=160,maxCommit
   if(commits.length!==count||commits.at(-1)!==head)throw new Error('commit_list_mismatch');
   for(const sha of commits){
     try{
-      let seen=0;
+      const seenIds=new Set();
+      let expectedTotal;
       for(let page=1;;page++){
         const b=await read(`/actions/runs?head_sha=${sha}&per_page=100&page=${page}`);
         if(!Array.isArray(b?.workflow_runs)||!Number.isSafeInteger(b.total_count)||b.total_count<0)throw new Error('invalid_run_page');
+        if(expectedTotal===undefined)expectedTotal=b.total_count;
+        else if(expectedTotal!==b.total_count)gaps.push(`run_count_changed:${sha}`);
         if(b.total_count>1000)gaps.push(`run_search_cap:${sha}`);
         for(const r of b.workflow_runs){
           if(r.head_sha!==sha)throw new Error('foreign_head');
+          if(!Number.isSafeInteger(r.id)||r.id<1){gaps.push(`invalid_run_id:${sha}`);continue;}
+          if(seenIds.has(r.id))gaps.push(`duplicate_run_page:${sha}`);
+          seenIds.add(r.id);
           runs.push(r);
           if(!Number.isSafeInteger(r.run_attempt)||r.run_attempt<1){gaps.push(`unknown_attempt:${r.id}`);continue;}
           for(let a=1;a<r.run_attempt;a++){
@@ -57,8 +63,10 @@ export async function collectHistory({repo,pr,head,get,maxRequests=160,maxCommit
             runs.push(old);
           }
         }
-        seen+=b.workflow_runs.length;
-        if(seen>=b.total_count||b.workflow_runs.length<100||page>=10){if(seen<b.total_count)gaps.push(`run_page_gap:${sha}`);break;}
+        if(seenIds.size>=expectedTotal||b.workflow_runs.length<100||page>=10){
+          if(seenIds.size!==expectedTotal)gaps.push(`run_page_gap:${sha}`);
+          break;
+        }
       }
     }catch{gaps.push(`observation_failed:${sha}`);if(calls>maxRequests)break;}
   }
