@@ -21,18 +21,26 @@ export async function observeWorkflowAttempts({repository,runId,read}) {
   try{
    const r=identity(await read(endpoint));
    if(r[0]!==workflowId||r[1]!==headSha||r[2]!==name||r[3]!==attempt||r[4]!=="completed")throw Error("ATTEMPT_MISMATCH");
-   const page=await read(endpoint+"/jobs?per_page=100");
-   if(!Array.isArray(page?.jobs)||!Number.isSafeInteger(page.total_count)||page.total_count!==page.jobs.length||page.total_count>=100)throw Error("INCOMPLETE_JOBS");
+   // Read only bounded pages from this attempt. Incomplete or drifting pages hold the receipt.
+   const readPage=page=>read(endpoint+"/jobs?per_page=100"+(page===1?"":"&page="+page));
+   const firstPage=await readPage(1);
+   const total=firstPage?.total_count;
+   if(!Number.isSafeInteger(total)||total<0||total>500)throw Error("INCOMPLETE_JOBS");
    const ids=new Set(),jobs=[];
-   for(const j of page.jobs){
-    if(!pos(j?.id)||ids.has(j.id)||j.run_id!==runId||j.head_sha!==headSha||("run_attempt" in j&&j.run_attempt!==attempt)||typeof j.name!=="string"||!j.name.trim()||j.status!=="completed"||!terminal.has(j.conclusion)||!Array.isArray(j.steps))throw Error("INVALID_JOB");
-    ids.add(j.id);const nums=new Set(),steps=[];
-    for(const s of j.steps){
-     if(!pos(s?.number)||nums.has(s.number)||typeof s.name!=="string"||!s.name.trim()||s.status!=="completed"||!terminal.has(s.conclusion))throw Error("INVALID_STEP");
-     nums.add(s.number);steps.push({number:s.number,name:s.name,conclusion:s.conclusion});
+   const pageCount=Math.max(1,Math.ceil(total/100));
+   for(let number=1;number<=pageCount;number++){
+    const page=number===1?firstPage:await readPage(number);
+    if(!Array.isArray(page?.jobs)||page.total_count!==total||page.jobs.length!==Math.min(100,total-(number-1)*100))throw Error("INCOMPLETE_JOBS");
+    for(const j of page.jobs){
+     if(!pos(j?.id)||ids.has(j.id)||j.run_id!==runId||j.head_sha!==headSha||("run_attempt" in j&&j.run_attempt!==attempt)||typeof j.name!=="string"||!j.name.trim()||j.status!=="completed"||!terminal.has(j.conclusion)||!Array.isArray(j.steps))throw Error("INVALID_JOB");
+     ids.add(j.id);const nums=new Set(),steps=[];
+     for(const s of j.steps){
+      if(!pos(s?.number)||nums.has(s.number)||typeof s.name!=="string"||!s.name.trim()||s.status!=="completed"||!terminal.has(s.conclusion))throw Error("INVALID_STEP");
+      nums.add(s.number);steps.push({number:s.number,name:s.name,conclusion:s.conclusion});
+     }
+     if(j.conclusion==="success"&&steps.some(s=>fail.has(s.conclusion)))throw Error("CONTRADICTORY_JOB");
+     jobs.push({id:j.id,name:j.name,conclusion:j.conclusion,steps});
     }
-    if(j.conclusion==="success"&&steps.some(s=>fail.has(s.conclusion)))throw Error("CONTRADICTORY_JOB");
-    jobs.push({id:j.id,name:j.name,conclusion:j.conclusion,steps});
    }
    if(r[5]==="success"&&(!jobs.length||jobs.some(j=>fail.has(j.conclusion))||!jobs.some(j=>j.conclusion==="success"&&j.steps.some(s=>s.conclusion==="success"))))throw Error("UNPROVEN_SUCCESS");
    if(JSON.stringify(identity(await read(endpoint)))!==JSON.stringify(r))throw Error("ATTEMPT_CHANGED");
