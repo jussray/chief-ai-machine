@@ -1,5 +1,7 @@
 # Build
 
+Lean Build contract version: 2.0 (candidate until approved and verified). Preserve the original v1.0 source and existing registry identity `local_build`.
+
 Scaffolding, setup, and the incremental grind, done with the same discipline as a repair: nothing lands without a plan and evidence. This is the shipping counterpart to goalfix.
 
 ## Spec before code
@@ -27,6 +29,16 @@ Watch output size the way you watch correctness. Under 500 tokens is green and y
 
 ## Dynamic by default (Ray standing order, 2026-10-25)
 Builds move: ship the jussco.company motion system (smooth scroll; load-in rise stagger .5–.8s cubic-bezier(.2,.7,.2,1); hero breathe + parallax; scroll reveals; hover/tap transitions .25–.4s; staggered sequences) unless Ray's blueprint shows a static design. CSS-first under scriptless CSPs (keyframes + scroll/view timelines in @supports); content never hidden waiting on animation; `prefers-reduced-motion` kill switch always; transform/opacity only. Never on crisis/safety surfaces or checkout paths.
+
+## Parallel portfolio increments
+
+Lean Build is the incremental build lane; Goalfix owns diagnosed failures and unresolved evidence. Use the existing portfolio Actions audit handoff and Goalfix execution workflow, not a duplicate registry or executor.
+
+- Run independent repository increments in parallel only when their files, dependencies, credentials, deployment targets and shared-state mutations do not conflict. Serialize overlapping changes within each target; reuse its existing PR where possible.
+- For each increment, retain the exact repository/base/head, requirement or reproduced failure, focused regression criterion, checkpoint, evidence and next gate. Unknown evidence triggers investigation, not speculative source edits.
+- Apply the existing ULTRATHINK, premise Red Team, Lindy, L99, implementation Red Team, OODA, Proof and Rollback / Next Gate challenge stack. Use the minimal token protocol and smallest valid proof; never skip independent review or required checks for speed.
+- Preserve historical failures after recovery; distinguish candidate checks, authenticated authority, merge and runtime evidence. Audit proposals and skill routing do not grant mutation, merge or deployment authority.
+- Reconcile the result in the existing portfolio ledger; report public-safe aggregate progress separately from private evidence. Do not represent parallel execution or a framework invocation as observed unless it actually occurred.
 
 ## The through-line
 Sequence work so the thing compiles and runs after every step. Riskiest unknowns first. Prove each stage with real output before moving on — the same evidence-first rule goalfix uses for fixes applies to builds.
