@@ -8,6 +8,14 @@ This branch builds on merged visual baseline a5296d8. It retains all existing ap
 
 /login, /signup, /workspace, /account/request-code, /account/verify, /account/me, /account/start, /account/record, /account/logout. All fail closed unless CHIEF_ACCOUNTS_ENABLED=true and a dedicated verified CHIEF identity project is configured. CHIEF_PUBLIC_SIGNUP_ENABLED stays unset during the founder pilot. Founder role binds to the verified immutable provider UUID (CHIEF_FOUNDER_SUBJECT); never infer from email or metadata. The public signup flag is not a provider-side registration restriction: close signup in the identity provider too.
 
+## ChatGPT sign-in candidate
+
+Chief Sites remains the founder-tested reference experience. The GitHub-hosted account Worker now has an independently gated ChatGPT entry candidate for the existing founder pilot. It does not replace or migrate the Sites experience or automatically create a second founder.
+
+The candidate requires `CHIEF_CHATGPT_AUTH_ENABLED=true`, the existing dedicated identity configuration, a privately prebound founder user and provider identity, and an approved custom ChatGPT OIDC provider. Public signup must remain closed for this pilot. The broker readiness and returned identity shape must be verified against the actual configured provider before activation; fixture coverage is not provider proof. Keep the new flag unset until OpenAI partner approval, exact registered callbacks, verified issuer/client/subject linking, enrollment restrictions, and a real login/logout test are established. Never bind founder privileges by email matching alone. Preserve email-code sign-in.
+
+Customer registration and paid application access are separate release gates. A customer identity does not establish payment or founder authority. JussPay must independently verify the same account and the exact product subscription before admitting customer workspaces. The existing standalone public front door continues to route to Chief Sites; this branch does not change its domain or routing. Legacy app paths and direct database access still require a separate admission audit before a general release.
+
 ## Before activation
 
 - Confirm a dedicated CHIEF auth/data project; do not reuse FCR or another product database. No paid resource creation without exact approval.
