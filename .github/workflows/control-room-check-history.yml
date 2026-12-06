@@ -1,0 +1,62 @@
+name: Control Room check history
+on:
+  push:
+    branches: [feat/exact-head-incident-loop-20261204]
+    paths: ['scripts/control-room/check-history*', 'scripts/control-room/observe-check-history.mjs', '.github/workflows/control-room-check-history.yml']
+  pull_request:
+    paths: ['scripts/control-room/check-history*', 'scripts/control-room/observe-check-history.mjs', '.github/workflows/control-room-check-history.yml']
+  workflow_dispatch:
+    inputs:
+      head:
+        description: Exact current main or open PR commit SHA
+        type: string
+        required: true
+      pr:
+        description: Same-repository open PR number, blank for main
+        type: string
+        required: false
+      prior:
+        description: Optional exact ancestor SHA for historical comparison
+        type: string
+        required: false
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node --test scripts/control-room/check-history.test.mjs
+  observe:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: node scripts/control-room/observe-check-history.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HISTORY_HEAD: ${{ inputs.head }}
+          HISTORY_PR: ${{ inputs.pr }}
+          HISTORY_PRIOR: ${{ inputs.prior }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: check-history-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/check-history.json
+          if-no-files-found: error
+          retention-days: 30
