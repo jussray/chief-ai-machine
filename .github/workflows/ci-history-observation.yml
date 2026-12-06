@@ -24,6 +24,8 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --test ci-history/observe.test.mjs
+      - name: Verify historical workflow attempt observation contract
+        run: node --test scripts/observe-workflow-attempts.node-test.mjs
       - name: Observe current and historical workflow attempts
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
