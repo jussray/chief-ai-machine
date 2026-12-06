@@ -24,6 +24,7 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
           node --test ci-history/observe.test.mjs scripts/enrich-workflow-history.node-test.mjs
+          bash scripts/test-history-pipeline.sh
       - name: Verify historical workflow attempt observation contract
         run: node --test scripts/observe-workflow-attempts.node-test.mjs
       - name: Observe current and historical workflow attempts
@@ -32,8 +33,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          node ci-history/observe.mjs
-          node scripts/enrich-workflow-history-cli.mjs
+          bash scripts/run-history-pipeline.sh
       - name: Preserve observation
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
