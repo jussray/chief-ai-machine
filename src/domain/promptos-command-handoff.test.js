@@ -61,3 +61,17 @@ describe('private PromptOS to Chief FCR command handoff', () => {
     })).toThrow();
   });
 });
+
+describe('cross-product legal specialist delegation', () => {
+  it('keeps the requesting project distinct from TruthWeaver', () => {
+    const i = {...intent(), project:'sekret-bip'};
+    expect(createPromptOSChiefCommandHandoff(i,{resolvedProject:'sekret-bip'})).toMatchObject({
+      project:'sekret-bip', specialistProduct:'truth-weaver', executionAuthorized:false, actionAuthority:false,
+    });
+  });
+  it('rejects a forged legal specialist and accepts privacy evidence classification', () => {
+    const i = {...intent(), project:'sekret-bip', command:{id:'privacy',token:'/privacy',category:'Legal',label:'Privacy'}, evidence:{contract:'product-and-current-authority',staleOnStateChange:true}};
+    expect(createPromptOSChiefCommandHandoff(i)).toMatchObject({specialistProduct:'truth-weaver',project:'sekret-bip'});
+    expect(() => createPromptOSChiefCommandHandoff({...i,route:{...i.route,specialistProduct:'sekret-bip'}})).toThrow();
+  });
+});

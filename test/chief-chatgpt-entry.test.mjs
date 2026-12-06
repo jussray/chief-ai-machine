@@ -68,3 +68,21 @@ test('disabled provider, mismatched owner, or unbound provider identity cannot c
   if(account===user)expect(f.state.exchanges).toBe(0);
  }
 });
+test('email sign-in and private Friend Mode remain independent of the disabled ChatGPT pilot',async()=>{
+ const f=fixture();
+ const off={...env,CHIEF_CHATGPT_AUTH_ENABLED:'false',CHIEF_PRIVATE_FRIEND_ENABLED:'true'};
+ const login=await handleAccount(get('/login'),off,f.fetcher);
+ expect(login.status).toBe(200);
+ const html=await login.text();
+ expect(html).toContain('action="/account/request-code"');
+ expect(html).not.toContain('Continue with ChatGPT');
+ expect(f.state.calls).toEqual([]);
+ const friend=await handleAccount(get('/account/friend','__Host-chief_session=aaa.bbb.ccc'),off,f.fetcher);
+ expect(friend.status).toBe(200);
+ expect(await friend.text()).toContain('action="/account/friend/resolve"');
+ expect(f.state.calls).toEqual(['/auth/v1/user']);
+ expect((await handleAccount(start(),off,f.fetcher)).status).toBe(503);
+ expect((await handleAccount(get('/account/friend','__Host-chief_session=aaa.bbb.ccc'),
+   {...env,CHIEF_PRIVATE_FRIEND_ENABLED:'false'},f.fetcher)).status).toBe(404);
+ expect(f.state.calls).toEqual(['/auth/v1/user']);
+});

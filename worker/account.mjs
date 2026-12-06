@@ -1,4 +1,5 @@
 /* global URL, Response, fetch, URLSearchParams, crypto, btoa, Headers, TextEncoder */
+import { privateFriendPage } from './account-friend.mjs';
 import { workspaceAction } from './workspace.mjs';
 import { accountScene, accountPresence, accountSceneCss, accountPageCss } from './account-visual.mjs';
 const ORIGIN='https://chief.foundercontrolroom.org';
@@ -8,6 +9,8 @@ const CHATGPT_PROVIDER='custom:chatgpt';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN=/^[\w-]+\.[\w-]+\.[\w-]+$/;
 export const accountPaths=new Set(['/login','/signup','/workspace','/account/request-code','/account/verify','/account/logout','/account/me','/account/start','/account/record','/account/council','/account/chatgpt/start','/account/chatgpt/callback']);
+const friendPaths=new Set(['/account/friend','/account/friend/resolve']);
+for(const path of friendPaths)accountPaths.add(path);
 const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
 const escape=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function page(title,body,status=200,workspaceView=false){
@@ -93,7 +96,9 @@ export async function handleAccount(request,env,fetchImpl=fetch){
  if(env?.CHIEF_ACCOUNTS_ENABLED!=='true')return page('Account service unavailable','<p>CHIEF account service is not activated.</p>',503);
  const c=config(env);
  if(!c)return page('Account service unavailable','<p>CHIEF account service has not been configured.</p>',503);
- const p=url.pathname;const isPost=p.startsWith('/account/')&&!['/account/me','/account/chatgpt/callback'].includes(p);
+ const p=url.pathname;const isFriend=friendPaths.has(p);
+ if(isFriend&&env.CHIEF_PRIVATE_FRIEND_ENABLED!=='true')return page('Not found','',404);
+ const isPost=p.startsWith('/account/')&&!['/account/me','/account/friend','/account/chatgpt/callback'].includes(p);
  if(request.method!==(isPost?'POST':'GET'))return page('Method not allowed','',405);
  if(isPost&&request.headers.get('origin')!==ORIGIN)return page('Request rejected','',403);
  try{
@@ -132,7 +137,13 @@ export async function handleAccount(request,env,fetchImpl=fetch){
   if(!identity)return p==='/account/me'?Response.json({error:'authentication_required'},{status:401,headers}):redirect('/login');
   if(identity.role!=='founder'&&env.CHIEF_PUBLIC_SIGNUP_ENABLED!=='true')return page('Account not admitted','',403);
   if(p==='/account/me')return Response.json({id:identity.id,role:identity.role},{headers});
+  if(isFriend){
+   const friend=await privateFriendPage(request);
+   return page(friend.title,friend.body||'',friend.status||200);
+  }
   const result=await workspaceAction(p,request,c,readToken(request),identity,fetchImpl);
+  if(p==='/workspace'&&env.CHIEF_PRIVATE_FRIEND_ENABLED==='true'&&!result.status&&!result.redirect)
+   result.body='<p><a href="/account/friend">Tell Tales · private Friend Mode</a></p>'+result.body;
   if(result.redirect)return redirect(result.redirect);
   return page(result.title,result.body||'',result.status||200,(!result.status||result.status===200)&&(p==='/workspace'||p==='/account/council'));
  }catch{return page('Account service unavailable','<a href="/login">Return to sign in</a>',503);}
