@@ -1,0 +1,4 @@
+import {observeWorkflowAttempts} from './observe-workflow-attempts.mjs';
+const [repository,id,...extra]=process.argv.slice(2);
+if(extra.length||!repository||!/^\d+$/.test(id||'')||!process.env.GITHUB_TOKEN){console.error('Usage: node scripts/observe-workflow-attempts-cli.mjs jussray/repository RUN_ID (configure a read-only GITHUB_TOKEN)');process.exitCode=2;}
+else{try{const result=await observeWorkflowAttempts({repository,runId:Number(id),read:async path=>{const r=await fetch('https://api.github.com'+path,{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+process.env.GITHUB_TOKEN,'X-GitHub-Api-Version':'2022-11-28'},redirect:'error',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('provider read failed');return r.json();}});console.log(JSON.stringify(result,null,2));if(!result.complete)process.exitCode=1;}catch{console.error('Observation blocked');process.exitCode=1;}}
