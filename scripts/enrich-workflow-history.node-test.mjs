@@ -18,5 +18,6 @@ async function regressionCases(enrich,test,eq){
  await test("head movement removes recovery candidates",async()=>{const r=await enrich(f("move").args);eq(r.coverage,"INCOMPLETE");eq(r.observations[0].recoveries.length,0);});
  await test("bounded run budget",async()=>{const x=f("limit"),r=await enrich(x.args);eq(r.coverage,"INCOMPLETE");eq(x.observed(),1);});
  await test("base incomplete cannot become complete",async()=>{const r=await enrich(f("baseIncomplete").args);eq(r.coverage,"INCOMPLETE");});
+ for(const mode of ["baseIncomplete","partial","limit"])await test("incomplete "+mode+" preserves history but withholds recovery candidates",async()=>{const r=await enrich(f(mode).args);eq(r.coverage,"INCOMPLETE");eq(r.observations.length,1);eq(r.observations[0].attempts.length,1);eq(r.observations[0].recoveries.length,0);});
 }
 await regressionCases(enrichHistoricalFailures,test,assert.equal);
