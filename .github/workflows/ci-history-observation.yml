@@ -26,7 +26,7 @@ jobs:
           node --test ci-history/observe.test.mjs scripts/enrich-workflow-history.node-test.mjs
           bash scripts/test-history-pipeline.sh
       - name: Verify historical workflow attempt observation contract
-        run: node --test scripts/observe-workflow-attempts.node-test.mjs
+        run: node --test scripts/observe-workflow-attempts.node-test.mjs scripts/github-observation-read.node-test.mjs
       - name: Observe current and historical workflow attempts
         env:
           EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
