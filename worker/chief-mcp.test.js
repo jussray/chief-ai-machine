@@ -90,6 +90,14 @@ describe('Chief MCP', () => {
       'customer_start',
       'compose_capability_plan',
     ]);
+    const proposal = payload.result.tools.find((tool) => tool.name === 'compose_capability_plan').inputSchema.properties.proposal;
+    expect(proposal.additionalProperties).toBe(false);
+    expect(proposal.required).toEqual(['goalPlan', 'registrySnapshot', 'expectedHeadSha']);
+    expect(Object.keys(proposal.properties).sort()).toEqual([
+      'connectionRequests', 'expectedHeadSha', 'goalPlan', 'latestOutcomeObservation',
+      'registrySnapshot', 'requestedAuthority',
+    ]);
+    expect(proposal.properties.expectedHeadSha.pattern).toBe('^[0-9a-fA-F]{40}$');
     for (const tool of payload.result.tools) {
       expect(tool.annotations.readOnlyHint).toBe(true);
       expect(tool.annotations.destructiveHint).toBe(false);
@@ -225,6 +233,27 @@ describe('Chief MCP', () => {
     const payload = await json(response);
     expect(payload.error.code).toBe(-32602);
     expect(payload.error.message).toContain('unexpected fields: projectOverride');
+  });
+
+  it('rejects malformed required proposal fields and non-exact raw SHAs', async () => {
+    const valid = { goalPlan: goal(), registrySnapshot: registry(), expectedHeadSha };
+    for (const patch of [
+      { goalPlan: undefined },
+      { goalPlan: [] },
+      { registrySnapshot: null },
+      { expectedHeadSha: undefined },
+      { expectedHeadSha: expectedHeadSha + 'x' },
+      { expectedHeadSha: ' ' + expectedHeadSha },
+      { expectedHeadSha: 'abc' },
+      { connectionRequests: null },
+      { connectionRequests: Array(21).fill({}) },
+    ]) {
+      const response = await handleChiefMcp(legacyRequest({
+        jsonrpc: '2.0', id: 13, method: 'tools/call',
+        params: { name: 'compose_capability_plan', arguments: { proposal: { ...valid, ...patch } } },
+      }));
+      expect((await json(response)).error?.code).toBe(-32602);
+    }
   });
 
   it('fails closed on authority-shaped or unknown proposal fields', async () => {

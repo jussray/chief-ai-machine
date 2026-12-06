@@ -40,6 +40,14 @@ jobs:
           persist-credentials: false
           ref: ${{ github.sha }}
 
+      - name: Verify exact deployment source roots
+        shell: bash
+        env:
+          EXPECTED_HEAD_SHA: ${{ github.sha }}
+        run: |
+          bash scripts/test-worker-build-root.sh
+          bash scripts/verify-worker-build-root.sh "$EXPECTED_HEAD_SHA" / wrangler.jsonc worker/index.js wrangler.front-door.jsonc front-door/worker.mjs
+          bash scripts/verify-worker-build-root.sh "$EXPECTED_HEAD_SHA" /plugins/proofmode wrangler.jsonc worker.js
       - name: Set up Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
