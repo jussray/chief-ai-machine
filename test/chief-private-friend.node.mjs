@@ -60,13 +60,18 @@ test('origin protection applies before provider work',async()=>{
   assert.deepEqual(f.calls,[]);
 });
 test('bounded text flow yields one action without echo, save, send or model calls',async()=>{
-  const f=fixture();
-  const note='Bills and build <script>private-marker</script>';
-  const r=await handleAccount(post(new URLSearchParams({note,energy:'low'})),env,f.fetch);
-  assert.equal(r.status,200); const html=await r.text();
-  assert.match(html,/money, builds/);assert.match(html,/One small move/);assert.match(html,/About 5 minutes/);
-  assert.doesNotMatch(html,/private-marker|<script>/);
-  assert.deepEqual(f.calls,['/auth/v1/user']);
+  const rawScriptTag = /<script/i;
+  for (const markup of ['<script>private-marker</script>', '<SCRIPT data-test="mixed">private-marker</SCRIPT>']) {
+    assert.match(markup,rawScriptTag);
+    const f=fixture();
+    const note='Bills and build '+markup;
+    const r=await handleAccount(post(new URLSearchParams({note,energy:'low'})),env,f.fetch);
+    assert.equal(r.status,200); const html=await r.text();
+    assert.match(html,/money, builds/);assert.match(html,/One small move/);assert.match(html,/About 5 minutes/);
+    assert.doesNotMatch(html,/private-marker/);
+    assert.doesNotMatch(html,rawScriptTag);
+    assert.deepEqual(f.calls,['/auth/v1/user']);
+  }
 });
 test('invalid media, duplicates, oversized body and GET resolve fail closed',async()=>{
   const f=fixture();
