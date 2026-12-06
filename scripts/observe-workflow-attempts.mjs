@@ -48,7 +48,7 @@ export async function observeWorkflowAttempts({repository,runId,read}) {
   }catch{return {attempt,held:true};}
  }));
  out.attempts=records.filter(r=>!r.held);out.held=records.filter(r=>r.held);
- let stable=false;try{stable=JSON.stringify(identity(await read(path)))===JSON.stringify(first);}catch{}
+ let stable;try{stable=JSON.stringify(identity(await read(path)))===JSON.stringify(first);}catch{stable=false;}
  if(!stable)out.held.push("LATEST_CHANGED");
  if(status!=="completed")out.held.push("LATEST_PENDING");
  const latest=out.attempts.find(r=>r.attempt===last);

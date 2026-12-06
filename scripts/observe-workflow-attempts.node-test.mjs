@@ -8,7 +8,7 @@ async function cases(observe,test,eq){
   const step=(c,n=1,name="Verify config")=>({number:n,name,status:"completed",conclusion:c});
   const job=(a,c,steps=[step(c)])=>({id:a+10,run_id:runId,run_attempt:a,head_sha,name:"readiness",status:"completed",conclusion:c,steps});
   const read=async path=>{
-   if(path.endsWith("/runs/123")){reads++;return run(mode==="drift"&&reads>1?3:2,mode==="pending"?null:"success",mode==="pending"?"queued":"completed");}
+   if(path.endsWith("/runs/123")){reads++;if(mode==="readback error"&&reads>1)throw Error("READ_BLOCKED");return run(mode==="drift"&&reads>1?3:2,mode==="pending"?null:"success",mode==="pending"?"queued":"completed");}
    const a=Number(path.match(/attempts\/(\d+)/)[1]);
    if(path.includes("/jobs")){
     if(mode==="missing"&&a===1)throw Error("403");
@@ -25,6 +25,7 @@ async function cases(observe,test,eq){
  await test("preserves failure and actual matching-step recovery",async()=>{const r=await observe(fixture());eq(r.complete,true);eq(r.attempts.length,2);eq(r.recoveries.length,1);eq(r.authority.issueClosure,false);eq(r.authority.deploy,false);});
  await test("pending retry preserves previous failure",async()=>{const r=await observe(fixture("pending"));eq(r.complete,false);eq(r.attempts.length,1);eq(r.recoveries.length,0);});
  await test("moving latest attempt holds recovery",async()=>{const r=await observe(fixture("drift"));eq(r.complete,false);eq(r.recoveries.length,0);});
+ await test("unavailable final readback preserves failure without recovery",async()=>{const r=await observe(fixture("readback error"));eq(r.complete,false);eq(r.attempts[0].classification,"HISTORICAL_FAILURE");eq(r.recoveries.length,0);eq(r.held.includes("LATEST_CHANGED"),true);});
  for(const mode of ["sha","workflow","duplicate","missing"])await test("rejects "+mode+" evidence",async()=>{const r=await observe(fixture(mode));eq(r.complete,false);eq(r.attempts.length,1);eq(r.recoveries.length,0);});
  await test("skipped step cannot prove recovery",async()=>{const r=await observe(fixture("skip"));eq(r.complete,true);eq(r.recoveries.length,0);});
  await test("zero-job failure retained without invented recovery",async()=>{const r=await observe(fixture("runnerless"));eq(r.attempts[0].classification,"NO_JOBS_FAILURE");eq(r.recoveries.length,0);});
