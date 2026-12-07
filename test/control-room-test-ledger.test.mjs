@@ -5,6 +5,8 @@ import {
   enforceTestLedgerPolicy,
   mapCheckState,
   selectLatestChecks,
+  githubJson,
+  DEFAULT_LEDGER_POLL_MS,
 } from '../scripts/control-room-test-ledger.mjs';
 import {
   buildPolicyLedger,
@@ -197,5 +199,48 @@ describe('Control Room exact-head test ledger', () => {
       ],
     });
     expect(() => enforcePolicyLedger(pending)).toThrow(/1 pending required check/);
+  });
+});
+
+describe('GitHub ledger quota boundary', () => {
+  it('uses a 30 second shared default for the ledger observers', () => {
+    expect(DEFAULT_LEDGER_POLL_MS).toBe(30_000);
+  });
+  it('stops after one quota response and does not echo provider detail', async () => {
+    for (const [status, headers, body] of [
+      [429, {}, 'private provider detail'],
+      [403, {'x-ratelimit-remaining': '0'}, 'private provider detail'],
+      [403, {'retry-after': '60'}, 'private provider detail'],
+      [403, {}, 'API rate limit exceeded for installation: private provider detail'],
+    ]) {
+      let calls = 0;
+      const result = githubJson('https://api.github.com/x', 'fixture', {
+        fetchImpl: async () => {
+          calls += 1;
+          return {ok:false, status, headers:{get:key=>headers[key] ?? null}, text:async()=>body};
+        },
+      });
+      await expect(result).rejects.toThrow('GITHUB_RATE_LIMITED');
+      await expect(result).rejects.not.toThrow('private provider detail');
+      expect(calls).toBe(1);
+    }
+  });
+  it('does not misclassify an ordinary permission failure', async () => {
+    let calls = 0;
+    const result = githubJson('https://api.github.com/x', 'fixture', {
+      fetchImpl: async () => {
+        calls += 1;
+        return {ok:false, status:403, headers:{get:()=>null}, text:async()=>'Resource not accessible'};
+      },
+    });
+    await expect(result).rejects.toThrow('Resource not accessible');
+    await expect(result).rejects.not.toThrow('GITHUB_RATE_LIMITED');
+    expect(calls).toBe(1);
+  });
+  it('returns the actual successful provider response', async () => {
+    const payload = {check_runs:[], total_count:0};
+    await expect(githubJson('https://api.github.com/x', 'fixture', {
+      fetchImpl: async () => ({ok:true, json:async()=>payload}),
+    })).resolves.toEqual(payload);
   });
 });

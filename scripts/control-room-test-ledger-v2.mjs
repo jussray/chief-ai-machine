@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import {
   aggregateTestLedger,
   selectLatestChecks,
+  githubJson,
+  DEFAULT_LEDGER_POLL_MS,
 } from './control-room-test-ledger.mjs';
 
 const clean = (value) => (typeof value === 'string' ? value.trim() : '');
@@ -85,19 +87,6 @@ export function enforcePolicyLedger(ledger, outputPath = 'artifacts/control-room
   return ledger;
 }
 
-async function githubJson(url, token) {
-  const response = await fetch(url, {
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${token}`,
-      'User-Agent': 'control-room-policy-ledger',
-      'X-GitHub-Api-Version': '2022-11-28',
-    },
-  });
-  if (!response.ok) throw new Error(`GitHub check lookup failed (${response.status}): ${(await response.text()).slice(0, 500)}`);
-  return response.json();
-}
-
 async function fetchAllCheckRuns({ repository, sha, token }) {
   const [owner, repo] = clean(repository).split('/');
   if (!owner || !repo) throw new Error('GITHUB_REPOSITORY must use owner/repo format.');
@@ -129,7 +118,7 @@ export async function observePolicyChecks(env = process.env) {
   const observerCheckName = clean(env.CONTROL_ROOM_LEDGER_SELF_CHECK || 'Publish exact-head test ledger');
   const outputPath = clean(env.CONTROL_ROOM_TEST_LEDGER_PATH) || 'artifacts/control-room-test-ledger.json';
   const timeoutMs = Number(env.CONTROL_ROOM_LEDGER_TIMEOUT_MS || 20 * 60 * 1000);
-  const pollMs = Number(env.CONTROL_ROOM_LEDGER_POLL_MS || 10_000);
+  const pollMs = Number(env.CONTROL_ROOM_LEDGER_POLL_MS || DEFAULT_LEDGER_POLL_MS);
   const minimumObservationMs = Number(env.CONTROL_ROOM_LEDGER_MINIMUM_MS || 30_000);
   const policyPath = clean(env.CONTROL_ROOM_LEDGER_POLICY_PATH) || '.control-room/test-ledger.manifest.json';
   const { requiredChecks } = loadLedgerPolicy(policyPath);

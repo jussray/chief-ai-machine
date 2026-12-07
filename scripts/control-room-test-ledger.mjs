@@ -170,8 +170,10 @@ export function enforceTestLedgerPolicy(
   return ledger;
 }
 
-async function githubJson(url, token) {
-  const response = await fetch(url, {
+export const DEFAULT_LEDGER_POLL_MS = 30_000;
+
+export async function githubJson(url, token, { fetchImpl = fetch } = {}) {
+  const response = await fetchImpl(url, {
     headers: {
       Accept: 'application/vnd.github+json',
       Authorization: `Bearer ${token}`,
@@ -179,12 +181,16 @@ async function githubJson(url, token) {
       'X-GitHub-Api-Version': '2022-11-28',
     },
   });
-  if (!response.ok) {
-    throw new Error(
-      `GitHub check lookup failed (${response.status}): ${(await response.text()).slice(0, 500)}`,
-    );
+  if (response.ok) return response.json();
+  const body = await response.text();
+  const quotaExhausted = response.status === 429 || (response.status === 403 &&
+    (response.headers?.get?.('x-ratelimit-remaining') === '0' ||
+     response.headers?.get?.('retry-after') != null ||
+     /rate limit exceeded|secondary rate limit/i.test(body)));
+  if (quotaExhausted) {
+    throw new Error(`GitHub check lookup failed (${response.status}): GITHUB_RATE_LIMITED; reacquire after provider quota reset`);
   }
-  return response.json();
+  throw new Error(`GitHub check lookup failed (${response.status}): ${body.slice(0, 500)}`);
 }
 
 async function fetchAllCheckRuns({ repository, sha, token }) {
@@ -222,7 +228,7 @@ export async function observeExactHeadChecks(env = process.env) {
   const outputPath = clean(env.CONTROL_ROOM_TEST_LEDGER_PATH)
     || 'artifacts/control-room-test-ledger.json';
   const timeoutMs = Number(env.CONTROL_ROOM_LEDGER_TIMEOUT_MS || 20 * 60 * 1000);
-  const pollMs = Number(env.CONTROL_ROOM_LEDGER_POLL_MS || 10_000);
+  const pollMs = Number(env.CONTROL_ROOM_LEDGER_POLL_MS || DEFAULT_LEDGER_POLL_MS);
   const minimumObservationMs = Number(env.CONTROL_ROOM_LEDGER_MINIMUM_MS || 30_000);
   if (!repository || !sha || !token) {
     throw new Error(
