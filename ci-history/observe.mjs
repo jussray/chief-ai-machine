@@ -1,6 +1,7 @@
 // Read-only exact-head CI observation. No release authority.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import {createGithubRead} from '../scripts/github-observation-read.mjs';
 import process from 'node:process';
 export function summarizeHistory(expectedHead, commits, runs, gaps = []) {
   if (!/^[a-f0-9]{40}$/.test(expectedHead) || !Array.isArray(commits) || commits.at(-1) !== expectedHead || new Set(commits).size !== commits.length || commits.some(s=>!/^[a-f0-9]{40}$/.test(s))) throw new Error('invalid_commit_scope');
@@ -42,13 +43,19 @@ export async function collectHistory({repo,pr,head,get,maxRequests=160,maxCommit
   if(commits.length!==count||commits.at(-1)!==head)throw new Error('commit_list_mismatch');
   for(const sha of commits){
     try{
-      let seen=0;
+      const seenIds=new Set();
+      let expectedTotal;
       for(let page=1;;page++){
         const b=await read(`/actions/runs?head_sha=${sha}&per_page=100&page=${page}`);
         if(!Array.isArray(b?.workflow_runs)||!Number.isSafeInteger(b.total_count)||b.total_count<0)throw new Error('invalid_run_page');
+        if(expectedTotal===undefined)expectedTotal=b.total_count;
+        else if(expectedTotal!==b.total_count)gaps.push(`run_count_changed:${sha}`);
         if(b.total_count>1000)gaps.push(`run_search_cap:${sha}`);
         for(const r of b.workflow_runs){
           if(r.head_sha!==sha)throw new Error('foreign_head');
+          if(!Number.isSafeInteger(r.id)||r.id<1){gaps.push(`invalid_run_id:${sha}`);continue;}
+          if(seenIds.has(r.id))gaps.push(`duplicate_run_page:${sha}`);
+          seenIds.add(r.id);
           runs.push(r);
           if(!Number.isSafeInteger(r.run_attempt)||r.run_attempt<1){gaps.push(`unknown_attempt:${r.id}`);continue;}
           for(let a=1;a<r.run_attempt;a++){
@@ -57,8 +64,10 @@ export async function collectHistory({repo,pr,head,get,maxRequests=160,maxCommit
             runs.push(old);
           }
         }
-        seen+=b.workflow_runs.length;
-        if(seen>=b.total_count||b.workflow_runs.length<100||page>=10){if(seen<b.total_count)gaps.push(`run_page_gap:${sha}`);break;}
+        if(seenIds.size>=expectedTotal||b.workflow_runs.length<100||page>=10){
+          if(seenIds.size!==expectedTotal)gaps.push(`run_page_gap:${sha}`);
+          break;
+        }
       }
     }catch{gaps.push(`observation_failed:${sha}`);if(calls>maxRequests)break;}
   }
@@ -73,11 +82,7 @@ async function main(){
  let receipt;
  try{
    if(!GITHUB_TOKEN)throw new Error('missing_read_token');
-   receipt=await collectHistory({repo,pr:Number(PR_NUMBER),head,get:async path=>{
-     const response=await globalThis.fetch('https://api.github.com'+path,{headers:{Authorization:'Bearer '+GITHUB_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},redirect:'error',signal:globalThis.AbortSignal.timeout(15000)});
-     if(!response.ok)throw new Error('github_http_'+response.status);
-     return response.json();
-   }});
+   receipt=await collectHistory({repo,pr:Number(PR_NUMBER),head,get:createGithubRead({token:GITHUB_TOKEN,timeoutMs:15000})});
  }catch{
    receipt={contract:'juss/ci-history-observation@v1',head,coverage:'INCOMPLETE',gaps:['collection_failed'],authorizesMerge:false,authorizesDeployment:false,productionReadinessProven:false};
    process.exitCode=1;

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   aggregateTestLedger,
   buildTestLedger,
@@ -10,6 +13,7 @@ import {
   buildPolicyLedger,
   classifyChecks,
   enforcePolicyLedger,
+  observePolicyChecks,
 } from '../scripts/control-room-test-ledger-v2.mjs';
 
 const SHA = '79b4f386f362087c9c965560fc906edc226cf6f7';
@@ -197,5 +201,41 @@ describe('Control Room exact-head test ledger', () => {
       ],
     });
     expect(() => enforcePolicyLedger(pending)).toThrow(/1 pending required check/);
+  });
+
+  it.each([0, 1])('retains a blocked receipt when GitHub observation fails after %s successful polls', async (successfulPolls) => {
+    const dir = mkdtempSync(join(tmpdir(), 'chief-ledger-observation-'));
+    const policyPath = join(dir, 'policy.json');
+    const outputPath = join(dir, 'ledger.json');
+    writeFileSync(policyPath, JSON.stringify({ policy: { requiredChecks: ['Quality Gate'] } }));
+    let calls = 0;
+    const fetchImpl = async () => {
+      calls += 1;
+      if (calls <= successfulPolls) return { ok: true, json: async () => ({ check_runs: [run()] }) };
+      return { ok: false, status: 403, text: async () => 'sensitive-provider-response' };
+    };
+    await expect(observePolicyChecks({
+      GITHUB_REPOSITORY: 'jussray/chief-ai-machine',
+      EXPECTED_HEAD_SHA: SHA,
+      GITHUB_TOKEN: 'fixture-token',
+      CONTROL_ROOM_LEDGER_POLICY_PATH: policyPath,
+      CONTROL_ROOM_TEST_LEDGER_PATH: outputPath,
+      CONTROL_ROOM_LEDGER_TIMEOUT_MS: '5000',
+      CONTROL_ROOM_LEDGER_POLL_MS: '1',
+    }, { fetchImpl })).rejects.toThrow(/GitHub check observation unavailable/);
+    const raw = readFileSync(outputPath, 'utf8');
+    const receipt = JSON.parse(raw);
+    expect(receipt.commitSha).toBe(SHA);
+    expect(receipt.runner.observerState).toBe('provider-unavailable');
+    expect(receipt.runner.authoritativeForMerge).toBe(false);
+    expect(receipt.source.includesAllDiscoveredChecks).toBe(false);
+    expect(receipt.aggregate.state).toBe('unknown');
+    expect(receipt.checks).toEqual([]);
+    expect(receipt.lastObservedChecks).toHaveLength(successfulPolls);
+    expect(receipt.missingRequiredChecks).toEqual(['Quality Gate']);
+    expect(raw).not.toContain('fixture-token');
+    expect(raw).not.toContain('sensitive-provider-response');
+    expect(() => enforcePolicyLedger(receipt)).toThrow();
+    expect(calls).toBe(successfulPolls + 1);
   });
 });

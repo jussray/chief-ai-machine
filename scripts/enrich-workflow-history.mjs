@@ -38,5 +38,6 @@ export async function enrichHistoricalFailures({receipt,repository,pr,read,obser
  if(receipt.coverage!=="OBSERVED_SCOPE_ONLY")out.held.push("BASE_HISTORY_INCOMPLETE");
  out.held=[...new Set(out.held)];
  if(!out.held.length)out.coverage=ids.length?"OBSERVED_SCOPE_ONLY":"NOT_NEEDED";
+ else out.observations=out.observations.map(r=>({...r,recoveries:[]}));
  return out;
 }
