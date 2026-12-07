@@ -3,8 +3,10 @@
 .chief-brand-workspace{isolation:isolate}
 .chief-living-scene{display:none;position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#1b1529}
 [data-theme="dark"] .chief-living-scene{display:block}
+/* One centered 16:9 composition; the surrounding color fills unused viewport space. */
+.chief-scene-plate{position:absolute;left:50%;top:50%;width:min(100vw,177.7777778vh);width:min(100vw,177.7777778dvh);aspect-ratio:16/9;transform:translate(-50%,-50%);overflow:hidden}
 .chief-sky{position:absolute;inset:0;background:linear-gradient(180deg,#11172f 0%,#5b3e63 29%,#da9574 52%,#543b50 77%);animation:chief-sky-cycle 90s ease-in-out infinite alternate}
-.chief-sun{position:absolute;top:26%;right:22%;width:clamp(75px,12vw,170px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ffe6a8 10%,#ffd08c 55%,#e9a86c 70%);box-shadow:0 0 100px 40px #f8b56e47;animation:chief-solar-glow 16s ease-in-out infinite alternate}
+.chief-sun{position:absolute;top:26%;right:22%;width:10.625%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#ffe6a8 10%,#ffd08c 55%,#e9a86c 70%);box-shadow:0 0 100px 40px #f8b56e47;animation:chief-solar-glow 16s ease-in-out infinite alternate}
 .chief-cloud{position:absolute;width:64%;height:12%;border-radius:50%;background:radial-gradient(ellipse,#d8a9ad4a,transparent 70%);filter:blur(17px);animation:chief-cloud-drift 42s linear infinite alternate}
 .chief-cloud-a{left:-15%;top:17%}
 .chief-cloud-b{right:-20%;top:31%;animation-duration:61s;animation-direction:alternate-reverse}
@@ -14,7 +16,7 @@
 .chief-scene-shade{position:absolute;inset:0;background:linear-gradient(90deg,#09091490,transparent 65%),linear-gradient(0deg,#080a14e0,transparent 85%)}
 @keyframes chief-sky-cycle{to{filter:hue-rotate(24deg) brightness(.67)}}
 @keyframes chief-solar-glow{to{transform:translateY(15px);opacity:.72}}
-@keyframes chief-cloud-drift{to{transform:translateX(24vw)}}
+@keyframes chief-cloud-drift{to{transform:translateX(37.5%)}}
 @keyframes chief-water-flow{to{transform:translateY(12px);opacity:.38}}
 @keyframes chief-sigil-spin{to{transform:rotate(360deg)}}
 .chief-goal-intro{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:16px;align-items:center;margin-bottom:18px;padding:clamp(16px,3vw,32px);border:1px solid var(--border-2);border-radius:18px;background:var(--surface)}
@@ -40,7 +42,7 @@
 [data-theme="dark"] .chief-brand-workspace{--chief-glass:rgba(13,12,22,.74)}
 [data-theme="dark"] .chief-brand-workspace :is(.topbar,.sidebar,.mobile-nav){background:rgba(11,9,16,.91)}
 @media(max-width:1000px){.chief-goal-intro{grid-template-columns:minmax(0,1fr) minmax(190px,.8fr);gap:12px}.chief-presence{grid-template-columns:1fr;text-align:center}.chief-presence-sigil{margin:auto}}
-@media(max-width:700px){.chief-goal-intro{grid-template-columns:minmax(0,1fr)}.chief-presence{grid-template-columns:64px minmax(0,1fr);text-align:left;gap:12px}.chief-presence-sigil{width:62px}.chief-presence-sigil svg{width:32px;height:32px}.chief-window-frame{background:none}.chief-sun{right:14%;top:21%}}
+@media(max-width:700px){.chief-goal-intro{grid-template-columns:minmax(0,1fr)}.chief-presence{grid-template-columns:64px minmax(0,1fr);text-align:left;gap:12px}.chief-presence-sigil{width:62px}.chief-presence-sigil svg{width:32px;height:32px}.chief-window-frame{background:none}.chief-sun{right:22%;top:26%}}
 @media(max-width:380px){.chief-scene-control{font-size:10px;max-width:104px}.chief-brand-workspace .top-actions{gap:4px}}
 @media(prefers-reduced-motion:reduce){.chief-living-scene *, .chief-presence-sigil:before{animation:none!important}}
 @media(prefers-reduced-transparency:reduce){[data-theme="dark"] .chief-brand-workspace :is(.chief-goal-intro,.chief-presence,.topbar,.sidebar,.mobile-nav,.panel,.stat,.card,.citem,.tbl-wrap){background:#15121e;backdrop-filter:none}}
