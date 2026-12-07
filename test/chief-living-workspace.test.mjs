@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { accountScene, accountSceneCss } from '../worker/account-visual.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
@@ -27,6 +28,8 @@ describe('CHIEF living workspace presentation contract', () => {
 it('fits the complete landscape on every viewport without cropping or stretching',()=>{
  const html=read('app.html');
  const css=read('styles/chief-living-workspace.css');
+ expect(html).toContain(accountScene);
+ expect(accountSceneCss).toBe(css);
  expect(html).toContain('class="chief-scene-plate"');
  expect(html).toContain('preserveAspectRatio="xMidYMid meet"');
  expect(html).not.toContain('preserveAspectRatio="xMidYMid slice"');
