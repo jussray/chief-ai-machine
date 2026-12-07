@@ -29,7 +29,9 @@ describe('Control Room exact-head ledger workflow', () => {
     expect(workflow).not.toContain('contents: write');
     expect(workflow).not.toContain('checks: write');
     expect(observer).toContain("CONTROL_ROOM_LEDGER_SELF_CHECK || 'Publish exact-head test ledger'");
-    expect(observer).toContain('selectLatestChecks(await fetchAllCheckRuns({ repository, sha, token }), sha, observerCheckName)');
+    expect(observer).toContain('selectLatestChecks(await fetchAllCheckRuns({ repository, sha, token, fetchImpl }), sha, observerCheckName)');
     expect(observer).toContain('excludesObserverCheck: true');
+    expect(observer).toContain("observerState: 'provider-unavailable'");
+    expect(observer).toContain('blocked.source.includesAllDiscoveredChecks = false');
   });
 });

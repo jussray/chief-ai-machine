@@ -85,8 +85,8 @@ export function enforcePolicyLedger(ledger, outputPath = 'artifacts/control-room
   return ledger;
 }
 
-async function githubJson(url, token) {
-  const response = await fetch(url, {
+async function githubJson(url, token, fetchImpl) {
+  const response = await fetchImpl(url, {
     headers: {
       Accept: 'application/vnd.github+json',
       Authorization: `Bearer ${token}`,
@@ -94,11 +94,11 @@ async function githubJson(url, token) {
       'X-GitHub-Api-Version': '2022-11-28',
     },
   });
-  if (!response.ok) throw new Error(`GitHub check lookup failed (${response.status}): ${(await response.text()).slice(0, 500)}`);
+  if (!response.ok) throw new Error(`GitHub check lookup failed (${response.status})`);
   return response.json();
 }
 
-async function fetchAllCheckRuns({ repository, sha, token }) {
+async function fetchAllCheckRuns({ repository, sha, token, fetchImpl }) {
   const [owner, repo] = clean(repository).split('/');
   if (!owner || !repo) throw new Error('GITHUB_REPOSITORY must use owner/repo format.');
   const runs = [];
@@ -107,8 +107,9 @@ async function fetchAllCheckRuns({ repository, sha, token }) {
     url.searchParams.set('filter', 'all');
     url.searchParams.set('per_page', '100');
     url.searchParams.set('page', String(page));
-    const payload = await githubJson(url, token);
-    const pageRuns = Array.isArray(payload?.check_runs) ? payload.check_runs : [];
+    const payload = await githubJson(url, token, fetchImpl);
+    if (!Array.isArray(payload?.check_runs)) throw new Error('Malformed GitHub check response');
+    const pageRuns = payload.check_runs;
     runs.push(...pageRuns);
     if (pageRuns.length < 100) break;
   }
@@ -120,7 +121,7 @@ function writeLedger(outputPath, ledger) {
   fs.writeFileSync(outputPath, `${JSON.stringify(ledger, null, 2)}\n`, 'utf8');
 }
 
-export async function observePolicyChecks(env = process.env) {
+export async function observePolicyChecks(env = process.env, { fetchImpl = fetch } = {}) {
   const repository = clean(env.GITHUB_REPOSITORY);
   const sha = normalizeSha(env.EXPECTED_HEAD_SHA || env.GITHUB_SHA);
   const branch = clean(env.GITHUB_HEAD_REF || env.GITHUB_REF_NAME);
@@ -145,7 +146,20 @@ export async function observePolicyChecks(env = process.env) {
   let reachedStableTerminal = false;
 
   while (Date.now() - startedAt < timeoutMs) {
-    checks = selectLatestChecks(await fetchAllCheckRuns({ repository, sha, token }), sha, observerCheckName);
+    try {
+      checks = selectLatestChecks(await fetchAllCheckRuns({ repository, sha, token, fetchImpl }), sha, observerCheckName);
+    } catch {
+      // An earlier observation is historical, not current provider proof.
+      const blocked = buildPolicyLedger({
+        repository, sha, branch, runId, checks: [], requiredNames: requiredChecks,
+        observerState: 'provider-unavailable', policyPath,
+      });
+      blocked.source.includesAllDiscoveredChecks = false;
+      blocked.lastObservedChecks = checks;
+      blocked.failure = { kind: 'github_check_observation' };
+      writeLedger(outputPath, blocked);
+      throw new Error(`GitHub check observation unavailable. Evidence: ${outputPath}`);
+    }
     const snapshot = buildPolicyLedger({ repository, sha, branch, runId, checks, requiredNames: requiredChecks, observerState: 'observing', policyPath });
     writeLedger(outputPath, snapshot);
     const authoritative = snapshot.checks.filter((check) => check.authority === 'required');
