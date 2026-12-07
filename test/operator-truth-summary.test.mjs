@@ -154,4 +154,22 @@ describe('operator truth summary', () => {
     expect(summary.mergeAuthority.reason).toContain('live merge-policy authority');
     expect(summary.publicClaimAuthorized).toBe(false);
   });
+
+  it('reports provider unavailability rather than promoting an earlier passing snapshot', () => {
+    const summary = buildOperatorTruthSummary({ ledger: {
+      ...baseLedger,
+      aggregate: { ...baseLedger.aggregate, state: 'passed' },
+      runner: { observerState: 'provider-unavailable' },
+      checks: [],
+    } });
+    expect(summary.aggregateState).toBe('unknown');
+    expect(summary.repositoryChecksGreen).toBe(false);
+    expect(summary.primaryBlocker).toMatchObject({
+      failureClass: 'provider_observability_missing',
+      owner: 'provider-authority',
+      state: 'unknown',
+    });
+    expect(summary.mergeRecommended).toBe(false);
+    expect(summary.publicClaimAuthorized).toBe(false);
+  });
 });
