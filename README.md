@@ -1,5 +1,16 @@
 # Chief AI Prompt Machine
 
+## Public attribution, licensing and billing
+
+**Public founder attribution:** Juss Rayy · Juss & Co. See the [company website](https://jussco.company) for public business information and licensing inquiries. Do not publish private founder or customer information, credentials, account verification documents, payment details or internal access material.
+
+**Licensing:** First-party material is governed by the proprietary [LICENSE](LICENSE), with third-party licenses and existing applicable permissions preserved. Chief remains an independent product.
+
+**Payments and access:** Eligible new app subscriptions must use an approved $1 introductory invoice and an explicitly disclosed recurring price through JussPay. Separately agreed founding-pilot services are distinct commercial offers. A subscription does not grant founder or provider execution authority. Published pricing and payment availability require independent verification.
+
+**Presentation:** The workspace and account scenery candidate preserves the complete SVG viewBox using aspect-ratio-preserving meet behavior; browser and deployed-runtime verification are required.
+
+
 ## Verification and disclosure standards
 
 Source compatibility, CI, deployment and runtime proof are distinct. Reconcile current heads, preserve historical evidence and concurrent work, and never count skipped checks as passes. Chief AI proposes; FCR governs execution. Apply Sauce Guard to public disclosures; exclude credentials and private operational details.
