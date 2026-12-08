@@ -43,7 +43,10 @@ jobs:
             echo "- Observed checkout SHA: \`$observed\`"
             echo '- Verified scope: checkout identity ONLY. App tests, evidence truth, required rulesets and deployment are not verified.'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify scoped receipt contract
+        run: python3 -m unittest scripts.test_repo_reality_receipt
       - name: Require structured PR evidence fields (not proof of factual accuracy)
+        id: evidence_preflight
         if: github.event_name == 'pull_request'
         shell: bash
         run: |
@@ -61,3 +64,17 @@ jobs:
               raise SystemExit("PR evidence sections missing or uninformative: " + ", ".join(missing))
           print("PR has all five nonempty evidence sections. Claims remain unverified.")
           PY
+
+      - name: Produce scoped Repo Reality receipt
+        if: always()
+        env:
+          EVIDENCE_PREFLIGHT_OUTCOME: ${{ steps.evidence_preflight.outcome }}
+        run: python3 -m scripts.repo_reality_receipt
+      - name: Preserve scoped Repo Reality receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: repo-reality-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/repo-reality-receipt.json
+          if-no-files-found: error
+          retention-days: 30
