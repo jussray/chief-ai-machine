@@ -36,11 +36,35 @@ def main():
     from scripts.pr_evidence_preflight import missing_sections
     env = os.environ
     event = env['GITHUB_EVENT_NAME']
-    payload = json.loads(Path(env['GITHUB_EVENT_PATH']).read_text()) if event == 'pull_request' else {}
-    observed = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True, check=False)
-    head = observed.stdout.strip() if observed.returncode == 0 else None
-    missing = missing_sections(payload.get('pull_request', {}).get('body') or '') if event == 'pull_request' else []
-    receipt = build_receipt(repository=env['GITHUB_REPOSITORY'], event=event, expected=env['EXPECTED_HEAD_SHA'], observed=head, run_id=env['GITHUB_RUN_ID'], attempt=env['GITHUB_RUN_ATTEMPT'], missing=missing, preflight=env.get('EVIDENCE_PREFLIGHT_OUTCOME', ''))
+    preflight = env.get('EVIDENCE_PREFLIGHT_OUTCOME', '')
+    missing = []
+    event_error = None
+    checkout_error = None
+    if event == 'pull_request':
+        try:
+            payload = json.loads(Path(env['GITHUB_EVENT_PATH']).read_text(encoding='utf-8'))
+            pull = payload.get('pull_request') if isinstance(payload, dict) else None
+            if not isinstance(pull, dict) or 'body' not in pull or (pull['body'] is not None and not isinstance(pull['body'], str)):
+                raise ValueError('invalid pull request event')
+            missing = missing_sections(pull['body'] or '')
+        except (OSError, ValueError, KeyError):
+            event_error = 'PR_EVENT_UNAVAILABLE'
+            preflight = 'failure'
+    try:
+        observed = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True, check=False, timeout=10)
+        head = observed.stdout.strip() if observed.returncode == 0 else None
+        if not head or not re.fullmatch(r'[0-9a-f]{40}', head):
+            head = None
+            checkout_error = 'CHECKOUT_OBSERVATION_UNAVAILABLE'
+    except (OSError, subprocess.TimeoutExpired, UnicodeError):
+        head = None
+        checkout_error = 'CHECKOUT_OBSERVATION_UNAVAILABLE'
+    receipt = build_receipt(repository=env['GITHUB_REPOSITORY'], event=event, expected=env['EXPECTED_HEAD_SHA'], observed=head, run_id=env['GITHUB_RUN_ID'], attempt=env['GITHUB_RUN_ATTEMPT'], missing=missing, preflight=preflight)
+    if checkout_error:
+        receipt['checks']['checkout']['observationError'] = checkout_error
+    if event_error:
+        receipt['checks']['pr_evidence']['observationError'] = event_error
+        receipt['checks']['pr_claims']['status'] = 'UNKNOWN'
     path = Path('artifacts/repo-reality-receipt.json')
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(receipt, indent=2) + '\n', encoding='utf-8')
