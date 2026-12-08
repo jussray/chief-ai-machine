@@ -43,27 +43,38 @@ jobs:
             echo "- Observed checkout SHA: \`$observed\`"
             echo '- Verified scope: checkout identity ONLY. App tests, evidence truth, required rulesets and deployment are not verified.'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Verify scoped receipt contract
+        run: python3 -m unittest scripts.test_repo_reality_receipt
       - name: Require structured PR evidence fields (not proof of factual accuracy)
+        id: evidence_preflight
         if: github.event_name == 'pull_request'
         shell: bash
         run: |
+          python3 -m unittest scripts.test_pr_evidence_preflight
           python3 - <<'PY'
           import json
           import os
-          import re
           from pathlib import Path
+          from scripts.pr_evidence_preflight import missing_sections
 
           payload = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
           body = payload.get("pull_request", {}).get("body") or ""
-          required = ("Scope", "Verification", "Evidence", "Limits", "Rollback")
-          missing = []
-          for label in required:
-              pattern = r"(?ims)^###\s+" + re.escape(label) + r"\s*$\n(.*?)(?=^###\s+|\Z)"
-              match = re.search(pattern, body)
-              value = match.group(1).strip() if match else ""
-              if len(value) < 12 or value.lower() in {"not applicable", "pending", "tbd", "n/a"}:
-                  missing.append(label)
+          missing = missing_sections(body)
           if missing:
               raise SystemExit("PR evidence sections missing or uninformative: " + ", ".join(missing))
           print("PR has all five nonempty evidence sections. Claims remain unverified.")
           PY
+
+      - name: Produce scoped Repo Reality receipt
+        if: always()
+        env:
+          EVIDENCE_PREFLIGHT_OUTCOME: ${{ steps.evidence_preflight.outcome }}
+        run: python3 -m scripts.repo_reality_receipt
+      - name: Preserve scoped Repo Reality receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: repo-reality-receipt-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/repo-reality-receipt.json
+          if-no-files-found: error
+          retention-days: 30

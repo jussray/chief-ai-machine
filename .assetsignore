@@ -83,3 +83,19 @@ THIRD_PARTY_NOTICES.md
 INVESTMENT_EVALUATION_NOTICE.md
 # ADRP source-only candidates must not ship as assets.
 discovery/
+
+# Source-only operational evidence, CI and deployment tooling.
+ci-history/
+evidence/
+ops/
+partner-pilot/
+test-results/
+tests/
+verification/
+DEPLOYMENT.md
+MANIFEST.md
+.eslintrc.json
+.gitguardian.yml
+.peer-dependencies.json
+playwright*.config.*
+wrangler.front-door.jsonc

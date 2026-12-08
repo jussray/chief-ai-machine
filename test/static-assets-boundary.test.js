@@ -67,6 +67,20 @@ describe('Worker static asset boundary', () => {
       '.mcp.json',
       '.mcp.example.json',
       '.agents/',
+      'ci-history/',
+      'evidence/',
+      'ops/',
+      'partner-pilot/',
+      'test-results/',
+      'tests/',
+      'verification/',
+      'DEPLOYMENT.md',
+      'MANIFEST.md',
+      '.eslintrc.json',
+      '.gitguardian.yml',
+      '.peer-dependencies.json',
+      'playwright*.config.*',
+      'wrangler.front-door.jsonc',
     ];
 
     for (const path of required) {
