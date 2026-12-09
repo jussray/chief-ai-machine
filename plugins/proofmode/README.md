@@ -40,15 +40,16 @@ Both are read-only. They declare external-network access because they read publi
 
 ## Deployment gate
 
-From `plugins/proofmode/`:
+Install the locked root test dependencies from the repository root with `npm ci`. Then, from `plugins/proofmode/`:
 
 ```bash
 npm install
 npm test
 npm run check
 npx wrangler deploy --dry-run
-npm run deploy
 ```
+
+The package test command delegates to the root test runner (discovery tests followed by the ProofMode Vitest suite). Dry-run output is not deployment proof. Run `npm run deploy` only through a separately approved release.
 
 A successful deployment should produce a Worker URL whose MCP endpoint is:
 

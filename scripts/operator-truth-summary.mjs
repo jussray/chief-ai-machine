@@ -101,6 +101,12 @@ export function buildOperatorTruthSummary({ ledger, runtimeWitness = null }) {
     else failures.push(signal);
   }
 
+  const providerUnavailable = ledger?.runner?.observerState === 'provider-unavailable';
+  if (providerUnavailable) {
+    failureClassCounts.provider_observability_missing = (failureClassCounts.provider_observability_missing || 0) + 1;
+    failures.push({ failureClass: 'provider_observability_missing', checkName: 'GitHub check observation', state: 'unknown', detailsUrl: null });
+  }
+
   if (runtimeWitness) {
     const runtimeClass = classifyRuntimeWitness(runtimeWitness);
     if (runtimeClass !== 'runtime_exact_sha') {
@@ -120,7 +126,7 @@ export function buildOperatorTruthSummary({ ledger, runtimeWitness = null }) {
   ));
 
   const primary = failures[0] || null;
-  const aggregateState = clean(ledger?.aggregate?.state) || 'unknown';
+  const aggregateState = providerUnavailable ? 'unknown' : (clean(ledger?.aggregate?.state) || 'unknown');
   const repositoryChecksGreen = aggregateState === 'passed' && !primary;
   return {
     schemaVersion: 1,

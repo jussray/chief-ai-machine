@@ -1,5 +1,16 @@
 # Chief AI Prompt Machine
 
+## Public attribution, licensing and billing
+
+**Public founder attribution:** Juss Rayy · Juss & Co. See the [company website](https://jussco.company) for public business information and licensing inquiries. Do not publish private founder or customer information, credentials, account verification documents, payment details or internal access material.
+
+**Licensing:** First-party material is governed by the proprietary [LICENSE](LICENSE), with third-party licenses and existing applicable permissions preserved. Chief remains an independent product.
+
+**Payments and access:** Eligible new app subscriptions must use an approved $1 introductory invoice and an explicitly disclosed recurring price through JussPay. Separately agreed founding-pilot services are distinct commercial offers. A subscription does not grant founder or provider execution authority. Published pricing and payment availability require independent verification.
+
+**Presentation:** The workspace and account scenery candidate preserves the complete SVG viewBox using aspect-ratio-preserving meet behavior; browser and deployed-runtime verification are required.
+
+
 ## Verification and disclosure standards
 
 Source compatibility, CI, deployment and runtime proof are distinct. Reconcile current heads, preserve historical evidence and concurrent work, and never count skipped checks as passes. Chief AI proposes; FCR governs execution. Apply Sauce Guard to public disclosures; exclude credentials and private operational details.
@@ -14,6 +25,12 @@ Chief AI Machine is Juss Ray’s standalone executive-intelligence and capabilit
 Chief owns the reasoning and capability-selection plane: company intelligence, cross-examination, prioritization, specialist/model/agent/skill/tool routing, and evidence-backed recommendations. It does not own repository truth, approvals, deployment, or execution authority; Founder Control Room retains those responsibilities. PromptOS is a separate, independent instruction-governance product. Chief may integrate with PromptOS through explicit peer contracts, but PromptOS catalogs, mission compilation, and instruction governance are not Chief’s product identity or embedded application surface.
 
 The current repository contains prototype UI and domain slices. Do not describe provider execution, autonomous council runtime, durable multi-tenant storage, or complete production integrations as implemented unless exact repository and runtime evidence proves them.
+
+## Private Friend Mode pilot
+
+Tell Tales has a first-party, text-only workspace route behind the existing confirmed-account boundary, origin check, and the default-off `CHIEF_PRIVATE_FRIEND_ENABLED` flag. It reuses Chief’s local life/build priority resolver and shows one small move without echoing, saving, or forwarding the note. The signed-out local shell is unchanged. This pilot does not include provider-backed voice, memory, a sending adapter, or nudges. It does not add or change production bindings.
+
+Run `node --test test/chief-private-friend.node.mjs` to exercise the route with a synthetic identity provider. A real signed-in preview and exact hosted checks are separate release requirements. Roll back by leaving the flag unset or reverting the review commit; no Friend Mode storage migration is involved.
 
 ## Global operating contracts
 

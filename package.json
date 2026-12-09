@@ -5,7 +5,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "node --test discovery/*.test.mjs && vitest run",
+    "test": "node --test discovery/*.test.mjs ci-history/observe.test.mjs partner-pilot/partner-pilot.test.mjs worker/github-app-key.node-test.mjs worker/github-app-key-runtime.node-test.mjs test/chief-private-friend.node.mjs && vitest run",
     "deploy:api:production": "npx wrangler deploy",
     "verify:v10-capability-kernel": "vitest run src/domain/capability-plan.test.js src/domain/capability-security.test.js src/domain/capability-outcome.test.js",
     "verify:mcp": "node scripts/verify-mcp-config.mjs",
@@ -23,7 +23,7 @@
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.61.1",
     "@vitest/coverage-v8": "^5.1.0",
-    "eslint": "^10.11.0",
+    "eslint": "^10.16.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.0"
   }

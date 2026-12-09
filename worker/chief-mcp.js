@@ -26,8 +26,17 @@ const CAPABILITY_PLAN_TOOL = {
     properties: {
       proposal: {
         type: 'object',
-        description:
-          'Chief capability-plan proposal input. Accepted top-level fields are goalPlan, registrySnapshot, expectedHeadSha, requestedAuthority, latestOutcomeObservation, and connectionRequests.',
+        description: 'Non-authorizing capability-plan proposal. Nested goal, registry, outcome and connection semantics remain subject to domain validation.',
+        additionalProperties: false,
+        required: ['goalPlan', 'registrySnapshot', 'expectedHeadSha'],
+        properties: {
+          goalPlan: { type: 'object' },
+          registrySnapshot: { type: 'object' },
+          expectedHeadSha: { type: 'string', minLength: 40, maxLength: 40, pattern: '^[0-9a-fA-F]{40}$' },
+          requestedAuthority: { description: 'Requested authority; unsupported values are normalized to reason by the domain planner.' },
+          latestOutcomeObservation: { description: 'Optional unverified observation; it cannot increase authority.' },
+          connectionRequests: { type: 'array', maxItems: 20, items: { type: 'object' } },
+        },
       },
     },
     required: ['proposal'],
@@ -199,19 +208,35 @@ function validateCapabilityPlanArguments(args) {
     return 'compose_capability_plan proposal must be an object.';
   }
 
-  const allowedProposalKeys = new Set([
-    'goalPlan',
-    'registrySnapshot',
-    'expectedHeadSha',
-    'requestedAuthority',
-    'latestOutcomeObservation',
-    'connectionRequests',
-  ]);
+  const proposalSchema = CAPABILITY_PLAN_TOOL.inputSchema.properties.proposal;
+  const allowedProposalKeys = new Set(Object.keys(proposalSchema.properties));
   const unexpected = Object.keys(args.proposal)
     .filter((key) => !allowedProposalKeys.has(key))
     .sort();
   if (unexpected.length > 0) {
     return `compose_capability_plan proposal contains unexpected fields: ${unexpected.join(', ')}`;
+  }
+
+  const proposal = args.proposal;
+  for (const key of proposalSchema.required) {
+    if (!Object.hasOwn(proposal, key)) {
+      return `compose_capability_plan proposal requires ${key}.`;
+    }
+  }
+  if (!isRecord(proposal.goalPlan) || !isRecord(proposal.registrySnapshot)) {
+    return 'compose_capability_plan goalPlan and registrySnapshot must be objects.';
+  }
+  const sha = proposal.expectedHeadSha;
+  const shaSchema = proposalSchema.properties.expectedHeadSha;
+  if (typeof sha !== 'string' || sha.length !== shaSchema.maxLength ||
+      !new RegExp(shaSchema.pattern).test(sha)) {
+    return 'compose_capability_plan expectedHeadSha must be an exact 40-character hexadecimal Git SHA.';
+  }
+  if (Object.hasOwn(proposal, 'connectionRequests') &&
+      (!Array.isArray(proposal.connectionRequests) ||
+       proposal.connectionRequests.length > proposalSchema.properties.connectionRequests.maxItems ||
+       !proposal.connectionRequests.every(isRecord))) {
+    return 'compose_capability_plan connectionRequests must contain at most 20 objects.';
   }
 
   return null;
