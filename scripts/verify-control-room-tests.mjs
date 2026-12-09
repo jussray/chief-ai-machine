@@ -52,6 +52,15 @@ if (manifest.schemaVersion !== '1.0') errors.push('schemaVersion must be 1.0');
 if (manifest.repository !== EXPECTED_REPOSITORY) errors.push(`repository must be ${EXPECTED_REPOSITORY}`);
 if (manifest.controlRoom?.privateContentAllowed !== false) errors.push('private content must be denied');
 if (manifest.tests?.rawLogsAllowed !== false) errors.push('raw logs must be denied');
+
+// A checked-in receipt is provenance, never authority for the current head.
+const historicalEvidence = manifest.evidence;
+if (historicalEvidence?.status !== 'historical') errors.push('checked-in evidence must be historical');
+if (!/^[a-f0-9]{40}$/.test(historicalEvidence?.commit ?? '')) errors.push('historical evidence requires an exact commit SHA');
+const freshness = historicalEvidence?.freshness;
+if (freshness?.policy !== 'exact-commit'
+  || freshness.currentOnlyWhenRepositoryHeadEqualsSubjectCommit !== true
+  || freshness.onHeadMovement !== 'historical') errors.push('historical evidence requires exact-commit freshness');
 if (!Array.isArray(manifest.tests?.catalog) || manifest.tests.catalog.length === 0) errors.push('tests.catalog must not be empty');
 
 const ids = new Set();
