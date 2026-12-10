@@ -123,9 +123,14 @@
     ]
   },
   "evidence": {
-    "status": "verified",
+    "status": "historical",
     "commit": "303954c3c8b7ca737f3409af6e4d88927d8492d4",
     "observedAt": "2026-08-04",
+    "freshness": {
+      "policy": "exact-commit",
+      "currentOnlyWhenRepositoryHeadEqualsSubjectCommit": true,
+      "onHeadMovement": "historical"
+    },
     "proofRefs": [
       ".github/workflows/quality-gate.yml",
       ".github/workflows/control-room-contracts.yml",
