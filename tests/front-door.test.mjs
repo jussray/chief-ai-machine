@@ -95,3 +95,22 @@ test('direct standalone login and signup use fixed Chief Site destinations', asy
     expect((await worker.fetch(new Request(origin + path))).status).toBe(404);
   }
 });
+
+
+test('standalone welcome matches the approved Chief Site composition with fixed account handoff', async () => {
+  const response = await worker.fetch(new Request('https://chief.jussco.company/?next=https://example.com/'));
+  const body = await response.text();
+  expect(response.status).toBe(200);
+  expect(body).toContain('<title>Welcome to Chief | Chief</title>');
+  expect(body).toContain('class="composition" data-mode="welcome"');
+  expect(body).toContain('<h1>CHIEF</h1>');
+  expect(body).toContain('id="features"');
+  expect(body).toContain('id="why-chief"');
+  for (const feature of ['Strategize', 'Analyze', 'Create', 'Stay aligned']) expect(body).toContain('<h3>' + feature + '</h3>');
+  expect(body).toContain('https://chief.jussco.chatgpt.site/chief-lion.webp');
+  expect(body).toContain('https://chief.jussco.chatgpt.site/signin-with-chatgpt?return_to=%2Fapp%2F');
+  for (const forbidden of ['<script', '<form', '<iframe', 'https://example.com']) expect(body).not.toContain(forbidden);
+  expect(response.headers.get('Content-Security-Policy')).toContain("img-src 'self' data: https://chief.jussco.chatgpt.site");
+  expect(response.headers.get('Content-Security-Policy')).toContain("script-src 'none'");
+  expect((await worker.fetch(new Request('https://chief.foundercontrolroom.org/'))).headers.get('Content-Security-Policy')).not.toContain('chatgpt.site');
+});
