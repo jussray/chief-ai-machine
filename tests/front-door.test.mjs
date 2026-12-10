@@ -109,7 +109,7 @@ test('standalone welcome matches the approved Chief Site composition with fixed 
   for (const feature of ['Strategize', 'Analyze', 'Create', 'Stay aligned']) expect(body).toContain('<h3>' + feature + '</h3>');
   expect(body).toContain('https://chief.jussco.chatgpt.site/chief-lion.webp');
   expect(body).toContain('https://chief.jussco.chatgpt.site/signin-with-chatgpt?return_to=%2Fapp%2F');
-  expect(body).not.toMatch(/<script\\b|<form\\b|<iframe\\b|https:\\/\\/example\\.com/);
+  for (const forbidden of ['<script', '<form', '<iframe', 'https://example.com']) expect(body).not.toContain(forbidden);
   expect(response.headers.get('Content-Security-Policy')).toContain("img-src 'self' data: https://chief.jussco.chatgpt.site");
   expect(response.headers.get('Content-Security-Policy')).toContain("script-src 'none'");
   expect((await worker.fetch(new Request('https://chief.foundercontrolroom.org/'))).headers.get('Content-Security-Policy')).not.toContain('chatgpt.site');
