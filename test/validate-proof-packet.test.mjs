@@ -42,8 +42,11 @@ describe('pre-production proof packet scope', () => {
 
   it('scopes only freshly verified carrierless main dispatches', async () => {
     for (const authorityPr of ['0', '', undefined]) {
-      const packet = await requiredPacket({ ...manualMain, AUTHORITY_PR: authorityPr }, sha, async (url) => {
+      const packet = await requiredPacket({ ...manualMain, AUTHORITY_PR: authorityPr }, sha, async (url, options) => {
         expect(url).toBe('https://api.github.com/repos/test/chief/git/ref/heads/main');
+        expect(options.signal).toBeInstanceOf(globalThis.AbortSignal);
+        expect(options.signal.aborted).toBe(false);
+        expect(options.redirect).toBe('error');
         return ref();
       });
       expect(packet).toEqual(MAIN_PACKET);

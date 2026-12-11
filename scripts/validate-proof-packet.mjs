@@ -52,7 +52,7 @@ async function verifiedMainDispatch(env, expectedSha, fetchImpl = fetch) {
           Authorization: 'Bearer ' + env.GH_TOKEN,
         },
         redirect: 'error',
-        signal: AbortSignal.timeout(10000),
+        signal: globalThis.AbortSignal.timeout(10000),
       },
     );
     if (!response.ok) return false;
