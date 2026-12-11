@@ -6,6 +6,7 @@ const source = '.github/workflows/quality-gate.yml';
 const security = /security|secret|codeql|authority|ruleset|bearer|access policy/i;
 const sha = /^[a-f0-9]{40}$/;
 const id = value => Number.isSafeInteger(value) && value > 0;
+const terminalFailure = value => value === 'failure' || value === 'startup_failure';
 const nonAuthorizing = (state, extra = {}) => ({
   state,
   retryAuthorized: false,
@@ -18,7 +19,7 @@ const nonAuthorizing = (state, extra = {}) => ({
 export function eligible(run, main) {
   return id(run?.id) && id(run?.run_attempt) && run.event === 'push' && run.head_branch === 'main' &&
     run.head_repository?.full_name === repo && run.repository?.full_name === repo &&
-    run.path === source && run.status === 'completed' && run.conclusion === 'failure' &&
+    run.path === source && run.status === 'completed' && terminalFailure(run.conclusion) &&
     sha.test(main ?? '') && run.head_sha === main;
 }
 
@@ -31,6 +32,7 @@ export function inspectJobs(page, run = null) {
         (run && Object.hasOwn(job, 'run_attempt') && job.run_attempt !== run.run_attempt))) {
     return 'evidence_missing';
   }
+  if (run?.conclusion === 'startup_failure') return count === 0 ? 'startup_review' : 'evidence_missing';
   const failed = jobs.filter(job => job.conclusion === 'failure');
   if (!failed.length) return 'evidence_missing';
   const names = failed.flatMap(job => [
@@ -47,7 +49,8 @@ function sameFailedAttempt(candidate, observed, main) {
     && candidate.id === observed.id
     && candidate.head_sha === observed.head_sha
     && candidate.workflow_id === observed.workflow_id
-    && candidate.run_attempt === observed.run_attempt;
+    && candidate.run_attempt === observed.run_attempt
+    && candidate.conclusion === observed.conclusion;
 }
 
 function recurrenceFamily(classification, jobPage) {
@@ -61,7 +64,7 @@ function recurrenceFamily(classification, jobPage) {
 
 export async function runLane(event, api) {
   const observed = event?.workflow_run;
-  if (event?.action !== 'completed' || !observed || observed.conclusion !== 'failure') {
+  if (event?.action !== 'completed' || !observed || !terminalFailure(observed.conclusion)) {
     return nonAuthorizing('out_of_scope');
   }
 
