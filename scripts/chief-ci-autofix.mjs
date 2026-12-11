@@ -6,6 +6,7 @@ const source = '.github/workflows/quality-gate.yml';
 const security = /security|secret|codeql|authority|ruleset|bearer|access policy/i;
 const sha = /^[a-f0-9]{40}$/;
 const id = value => Number.isSafeInteger(value) && value > 0;
+const terminalFailure = value => value === 'failure' || value === 'startup_failure';
 const nonAuthorizing = (state, extra = {}) => ({
   state,
   retryAuthorized: false,
@@ -18,7 +19,7 @@ const nonAuthorizing = (state, extra = {}) => ({
 export function eligible(run, main) {
   return id(run?.id) && id(run?.run_attempt) && run.event === 'push' && run.head_branch === 'main' &&
     run.head_repository?.full_name === repo && run.repository?.full_name === repo &&
-    run.path === source && run.status === 'completed' && run.conclusion === 'failure' &&
+    run.path === source && run.status === 'completed' && terminalFailure(run.conclusion) &&
     sha.test(main ?? '') && run.head_sha === main;
 }
 
@@ -31,6 +32,7 @@ export function inspectJobs(page, run = null) {
         (run && Object.hasOwn(job, 'run_attempt') && job.run_attempt !== run.run_attempt))) {
     return 'evidence_missing';
   }
+  if (run?.conclusion === 'startup_failure') return count === 0 ? 'startup_review' : 'evidence_missing';
   const failed = jobs.filter(job => job.conclusion === 'failure');
   if (!failed.length) return 'evidence_missing';
   const names = failed.flatMap(job => [
@@ -42,9 +44,27 @@ export function inspectJobs(page, run = null) {
   return 'code_review';
 }
 
+function sameFailedAttempt(candidate, observed, main) {
+  return eligible(candidate, main)
+    && candidate.id === observed.id
+    && candidate.head_sha === observed.head_sha
+    && candidate.workflow_id === observed.workflow_id
+    && candidate.run_attempt === observed.run_attempt
+    && candidate.conclusion === observed.conclusion;
+}
+
+function recurrenceFamily(classification, jobPage) {
+  if (classification === 'startup_review') return 'zero_step_failure';
+  if (classification === 'security_review') return 'security_review_required';
+  if (classification === 'code_review' && jobPage.jobs.some(job =>
+    job.conclusion === 'failure' && job.steps.some(step => step?.conclusion === 'failure')
+  )) return 'executed_step_failure';
+  return null;
+}
+
 export async function runLane(event, api) {
   const observed = event?.workflow_run;
-  if (event?.action !== 'completed' || !observed || observed.conclusion !== 'failure') {
+  if (event?.action !== 'completed' || !observed || !terminalFailure(observed.conclusion)) {
     return nonAuthorizing('out_of_scope');
   }
 
@@ -57,25 +77,25 @@ export async function runLane(event, api) {
   if (!eligible(observed, before)) return nonAuthorizing('stale_or_superseded');
 
   const latest = await api(route);
-  if (latest.id !== observed.id || latest.head_sha !== observed.head_sha ||
-      latest.workflow_id !== observed.workflow_id || latest.run_attempt > observed.run_attempt ||
-      latest.run_attempt !== observed.run_attempt || !eligible(latest, before)) {
+  if (!sameFailedAttempt(latest, observed, before)) {
     return nonAuthorizing('stale_or_superseded');
   }
 
   const attempt = await api(route + '/attempts/' + observed.run_attempt);
-  if (attempt.id !== observed.id || attempt.head_sha !== observed.head_sha ||
-      attempt.workflow_id !== observed.workflow_id || attempt.run_attempt !== observed.run_attempt ||
-      !eligible(attempt, before)) {
+  if (!sameFailedAttempt(attempt, observed, before)) {
     return nonAuthorizing('evidence_missing');
   }
 
   const jobs = await api(route + '/attempts/' + observed.run_attempt + '/jobs?per_page=100');
   const classification = inspectJobs(jobs, attempt);
+  const finalLatest = await api(route);
+  if (!sameFailedAttempt(finalLatest, observed, before)) return nonAuthorizing('stale_or_superseded');
   const after = await currentMain();
   if (after !== before || after !== observed.head_sha) return nonAuthorizing('stale_or_superseded');
 
+  const family = recurrenceFamily(classification, jobs);
   return nonAuthorizing(classification, {
+    ...(family ? { recurrenceFamily: family } : {}),
     runId: observed.id,
     exactHead: observed.head_sha,
     attempt: observed.run_attempt,
@@ -109,7 +129,7 @@ async function main() {
 
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Chief GitHub failure classifier\n\n' +
       '`' + JSON.stringify(result) + '`\n\n' + next +
-      '\nThis lane is read-only and cannot retry, deploy, merge, pay, publish, or fulfill.\n');
+      '\nA recurrence family groups evidence shape only; it does not establish a shared root cause.\nThis lane is read-only and cannot retry, deploy, merge, pay, publish, or fulfill.\n');
   } catch {
     console.error('CHIEF_FAILURE_CLASSIFIER_EVIDENCE_UNCONFIRMED');
     process.exitCode = 1;
