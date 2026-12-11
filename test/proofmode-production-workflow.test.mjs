@@ -68,19 +68,33 @@ describe('ProofMode production governance workflow', () => {
   });
 
   it('requires the exact-head pre-production proof packet before promotion', () => {
+    const packetScript = readFileSync(
+      new URL('../scripts/validate-proof-packet.mjs', import.meta.url),
+      'utf8',
+    );
     expect(workflow).toContain('Require exact-head pre-production proof packet');
-    expect(workflow).toContain('"Typecheck"');
-    expect(workflow).toContain('"Lint"');
-    expect(workflow).toContain('"Unit Tests"');
-    expect(workflow).toContain('"CodeQL"');
-    expect(workflow).toContain('"Verify exact Chief runtime with Playwright"');
-    expect(workflow).toContain('"Verify live Chief capability plan with Playwright"');
-    expect(workflow).toContain('"Verify live ProofMode MCP with Playwright"');
-    expect(workflow).toContain('"Verify operational authority"');
-    expect(workflow).toContain('"Workers Builds: chief-ai"');
-    expect(workflow).toContain('run.head_sha === process.env.EXPECTED_HEAD_SHA');
-    expect(workflow).toContain('run.status === "completed"');
-    expect(workflow).toContain('run.conclusion === "success"');
+    expect(workflow).toContain('node scripts/validate-proof-packet.mjs');
+    for (const name of [
+      'Typecheck',
+      'Lint',
+      'Unit Tests',
+      'CodeQL',
+      'Verify exact Chief runtime with Playwright',
+      'Verify live Chief capability plan with Playwright',
+      'Verify live ProofMode MCP with Playwright',
+      'Verify operational authority',
+      'Workers Builds: chief-ai',
+    ]) {
+      expect(packetScript).toContain(`'${name}'`);
+    }
+    expect(packetScript).toContain('run.head_sha === expectedSha');
+    expect(packetScript).toContain("run.status === 'completed'");
+    expect(packetScript).toContain("run.conclusion === 'success'");
+  });
+
+  it('targets the real production surface, not the disabled workers.dev host', () => {
+    expect(workflow).toContain('PROOFMODE_BASE_URL: https://chief.foundercontrolroom.org');
+    expect(workflow).not.toContain('PROOFMODE_BASE_URL: https://chief-ai.mcgill-raylene.workers.dev');
   });
 
   it('materializes both required deployment environments only through live proof', () => {
@@ -110,7 +124,11 @@ describe('ProofMode production governance workflow', () => {
   });
 
   it('promotes the exact prebuilt Cloudflare version instead of rebuilding or weakening governance', () => {
-    expect(workflow).toContain('Workers Builds: chief-ai');
+    const previewScript = readFileSync(
+      new URL('../scripts/validate-chief-preview.mjs', import.meta.url),
+      'utf8',
+    );
+    expect(previewScript).toContain("'Workers Builds: chief-ai'");
     // The parser authenticates provider app, exact head and preview-Version-ID
     // consistency, rather than trusting a free-form summary substring.
     expect(workflow).toContain('node scripts/validate-chief-preview.mjs version');
