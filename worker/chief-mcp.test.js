@@ -224,6 +224,7 @@ describe('Chief MCP', () => {
             registrySnapshot: registry(),
             expectedHeadSha,
             projectOverride: 'attacker/other-repo',
+            ['synthetic-private-field-marker']: 'synthetic-private-value-marker',
           },
         },
       },
@@ -232,7 +233,41 @@ describe('Chief MCP', () => {
     expect(response.status).toBe(200);
     const payload = await json(response);
     expect(payload.error.code).toBe(-32602);
-    expect(payload.error.message).toContain('unexpected fields: projectOverride');
+    expect(payload.error.message).toContain('unexpected fields');
+    expect(payload.error.message).not.toContain('synthetic-private-field-marker');
+  });
+
+  it('returns a fixed public MCP tool error without echoing submitted domain details', async () => {
+    const response = await handleChiefMcp(legacyRequest({
+      jsonrpc: '2.0',
+      id: 20,
+      method: 'tools/call',
+      params: {
+        name: 'compose_capability_plan',
+        arguments: {
+          proposal: {
+            goalPlan: goal(),
+            registrySnapshot: registry(),
+            expectedHeadSha,
+            connectionRequests: [{
+              connectionType: 'github',
+              environment: 'production',
+              capabilities: ['inspect_repos'],
+              ['synthetic-private-field-marker']: 'synthetic-private-value-marker',
+            }],
+          },
+        },
+      },
+    }));
+    const payload = await json(response);
+    expect(payload.result).toMatchObject({
+      isError: true,
+      structuredContent: {
+        errorCode: 'capability_plan_failed',
+        message: 'Chief capability-plan proposal failed.',
+      },
+    });
+    expect(JSON.stringify(payload)).not.toMatch(/synthetic-private-(field|value)-marker/);
   });
 
   it('rejects malformed required proposal fields and non-exact raw SHAs', async () => {
@@ -277,6 +312,6 @@ describe('Chief MCP', () => {
     expect(response.status).toBe(200);
     const payload = await json(response);
     expect(payload.error.code).toBe(-32602);
-    expect(payload.error.message).toContain('unexpected fields: founderApprovalId');
+    expect(payload.error.message).toContain('unexpected fields');
   });
 });

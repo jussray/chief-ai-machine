@@ -10,6 +10,8 @@ import { applyCapabilityOutcomeFeedback } from '../src/domain/outcome-feedback.j
 import { evaluateTrustTransition } from '../src/domain/trust-transition-v1.js';
 
 const ROUTE = '/api/chief/capability-plan';
+const PUBLIC_PROPOSAL_FAILURE = 'Capability-plan proposal could not be created.';
+class InvalidFounderGoal extends Error {}
 
 function meta() {
   return {
@@ -43,7 +45,7 @@ function createSubmittedRegistryProposal(input, outcomeFeedback) {
   const registrySnapshot = input.registrySnapshot;
   const goalValidation = validateGoalPlan(goalPlan);
   if (!goalValidation.valid) {
-    throw new Error(`Founder goal is not ready: ${goalValidation.errors.join('; ')}`);
+    throw new InvalidFounderGoal();
   }
 
   const capabilities = resolveCapabilities(registrySnapshot, goalPlan.capabilities);
@@ -228,7 +230,7 @@ export async function handleChiefCapabilityPlan(request) {
   } catch (error) {
     return errorResponse(
       'invalid_capability_plan_request',
-      error instanceof Error ? error.message : 'Capability-plan proposal could not be created.',
+      error instanceof InvalidFounderGoal ? 'Founder goal is not ready.' : PUBLIC_PROPOSAL_FAILURE,
     );
   }
 }

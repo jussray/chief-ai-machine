@@ -152,13 +152,15 @@ describe('Chief capability-plan proposal API', () => {
         environment: 'production',
         capabilities: ['inspect_repos'],
         token: 'must-never-enter-chief',
+        ['synthetic-private-field-marker']: 'synthetic-private-value-marker',
       }],
     }));
 
     expect(response.status).toBe(400);
     const body = await payload(response);
     expect(body.error.code).toBe('invalid_capability_plan_request');
-    expect(body.error.message).toContain('forbidden fields: token');
+    expect(body.error.message).toBe('Capability-plan proposal could not be created.');
+    expect(JSON.stringify(body)).not.toMatch(/synthetic-private-(field|value)-marker/);
   });
 
   it('rejects a capability absent from the submitted registry snapshot', async () => {
@@ -171,7 +173,8 @@ describe('Chief capability-plan proposal API', () => {
     expect(response.status).toBe(400);
     const body = await payload(response);
     expect(body.error.code).toBe('invalid_capability_plan_request');
-    expect(body.error.message).toContain('Untrusted or unknown capabilities');
+    expect(body.error.message).toBe('Capability-plan proposal could not be created.');
+    expect(JSON.stringify(body)).not.toContain('unknown-capability');
   });
 
   it('rejects a founder goal that has not reached its own proof gate', async () => {
@@ -206,7 +209,7 @@ describe('Chief capability-plan proposal API', () => {
 
     expect(response.status).toBe(400);
     const body = await payload(response);
-    expect(body.error.message).toContain('cannot satisfy requested authority reversible');
+    expect(body.error.message).toBe('Capability-plan proposal could not be created.');
   });
 
   it('fails closed on malformed JSON and unsupported methods', async () => {
