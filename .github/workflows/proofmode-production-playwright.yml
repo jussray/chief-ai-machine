@@ -44,7 +44,9 @@ env:
   AUTHORITY_PR: ${{ github.event_name == 'workflow_dispatch' && inputs.authority_pr || '' }}
   AUTHORITY_RECEIPT: ${{ github.event_name == 'workflow_dispatch' && inputs.authority_receipt || '' }}
   ACTIVATION_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.activation_run_id || '' }}
-  PROOFMODE_BASE_URL: https://chief-ai.mcgill-raylene.workers.dev
+  # Production surface is the custom domain; wrangler workers_dev is false,
+  # so the workers.dev host has no route and can never serve /version.
+  PROOFMODE_BASE_URL: https://chief.foundercontrolroom.org
 
 jobs:
   protected-access:
@@ -303,37 +305,10 @@ jobs:
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
             "https://api.github.com/repos/$GITHUB_REPOSITORY/commits/$EXPECTED_HEAD_SHA/check-runs?per_page=100")"
-          printf '%s' "$checks" | node -e '
-            let raw = "";
-            process.stdin.setEncoding("utf8");
-            process.stdin.on("data", (chunk) => { raw += chunk; });
-            process.stdin.on("end", () => {
-              const data = JSON.parse(raw);
-              const required = [
-                "Typecheck",
-                "Lint",
-                "Unit Tests",
-                "CodeQL",
-                "Verify exact Chief runtime with Playwright",
-                "Verify live Chief capability plan with Playwright",
-                "Verify live ProofMode MCP with Playwright",
-                "Verify operational authority",
-                "Workers Builds: chief-ai",
-              ];
-              const missing = required.filter((name) =>
-                !(data.check_runs || []).some((run) =>
-                  run.name === name
-                  && run.head_sha === process.env.EXPECTED_HEAD_SHA
-                  && run.status === "completed"
-                  && run.conclusion === "success"
-                )
-              );
-              if (missing.length) {
-                console.error(`Pre-production proof packet incomplete for ${process.env.EXPECTED_HEAD_SHA}: ${missing.join(", ")}`);
-                process.exit(1);
-              }
-            });
-          '
+          # Candidate flow (authority carrier PR) requires the full packet.
+          # Exact-main verbal dispatch is scoped to checks main pushes produce;
+          # live Playwright proof runs inside this workflow, exact-head bound.
+          printf '%s' "$checks" | node scripts/validate-proof-packet.mjs
 
       - name: Promote exact prebuilt version to Chief production
         if: github.event_name == 'workflow_dispatch'
@@ -418,6 +393,10 @@ jobs:
       - name: Run production ProofMode MCP Playwright proof
         env:
           PLAYWRIGHT_HTML_OPEN: never
+          # Production sits behind Cloudflare Access; the proof fixture only
+          # attaches this pair to the approved exact origin.
+          CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
         shell: bash
         run: |
           cat > playwright.proofmode-production.config.mjs <<'EOF'

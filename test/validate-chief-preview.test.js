@@ -120,6 +120,54 @@ describe('trusted exact-head Chief preview resolution', () => {
       build(), build({ output: { summary: 'Preview URL: https://5678abcd-chief-ai.mcgill-raylene.workers.dev' } }),
     ), sha)).toThrow();
   });
+  // Regression guard (run #576, 2026-12-10): production-branch builds emit a
+  // Version ID receipt with no Preview URL line. Exact-main dispatch must
+  // derive the immutable origin from the validated Version ID instead of
+  // polling forever for a preview receipt main builds never carry.
+  it('resolves the production summary shape (Version ID only) to the derived immutable origin', () => {
+    const productionSummary = '\nBuild ID: [be6c636e-08b3-4cb9-943f-85e0b0755eef](https://dash.cloudflare.com/example/workers/services/view/chief-ai/production/builds/be6c636e-08b3-4cb9-943f-85e0b0755eef)\nScript: [chief-ai](https://dash.cloudflare.com/example/workers/services/view/chief-ai/production)\nVersion ID: 730d3032-e0ea-40c6-9148-a71486833e7d\n';
+    const check = build({ output: { summary: productionSummary } });
+    expect(selectTrustedChiefPreview(response(check), sha))
+      .toBe('https://730d3032-chief-ai.mcgill-raylene.workers.dev');
+    expect(selectTrustedChiefVersion(response(check), sha))
+      .toBe('730d3032-e0ea-40c6-9148-a71486833e7d');
+  });
+  it('resolves mixed production and preview receipts that agree on one version', () => {
+    const production = build({ output: { summary: `Version ID: ${validVersion}\n` } });
+    expect(selectTrustedChiefPreview(response(production, build()), sha)).toBe(validUrl);
+    expect(selectTrustedChiefVersion(response(production, build()), sha)).toBe(validVersion);
+  });
+  it('rejects conflicting versions across mixed receipt shapes', () => {
+    const other = build({
+      output: { summary: 'Version ID: 87654321-e89b-12d3-a456-426614174000\n' },
+    });
+    expect(() => selectTrustedChiefPreview(response(build(), other), sha)).toThrow();
+    expect(() => selectTrustedChiefVersion(response(build(), other), sha)).toThrow();
+    const samePrefixDifferentId = build({
+      output: { summary: 'Version ID: 1234abcd-0000-4000-8000-000000000000\n' },
+    });
+    expect(() => selectTrustedChiefVersion(response(build(), samePrefixDifferentId), sha)).toThrow();
+  });
+  it('rejects receipt-less and version-less trusted checks', () => {
+    expect(() => selectTrustedChiefPreview(response(build({
+      output: { summary: 'Build succeeded\n' },
+    })), sha)).toThrow();
+    expect(() => selectTrustedChiefPreview(response(
+      build(),
+      build({ output: { summary: 'Build succeeded\n' } }),
+    ), sha)).toThrow();
+    expect(() => selectTrustedChiefVersion(response(build({
+      output: { summary: `Preview URL: ${validUrl}\n` },
+    })), sha)).toThrow();
+  });
+  it('rejects a malformed Version ID even without a preview receipt', () => {
+    expect(() => selectTrustedChiefPreview(response(build({
+      output: { summary: 'Version ID: 730d3032-not-a-uuid\n' },
+    })), sha)).toThrow();
+    expect(() => selectTrustedChiefPreview(response(build({
+      output: { summary: `Version ID: ${validVersion}\nVersion ID: ${validVersion}\n` },
+    })), sha)).toThrow();
+  });
   it('ignores unrelated checks and returns a canonical origin', () => {
     expect(selectTrustedChiefPreview(response(
       build({ head_sha: otherSha }),
