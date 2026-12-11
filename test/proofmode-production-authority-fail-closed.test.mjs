@@ -1,7 +1,13 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { assertAuthoritySnapshot, loadAuthoritySnapshot, consumptionMarker } from '../scripts/proofmode-production-authority.mjs';
+import {
+  assertAuthoritySnapshot,
+  consumeAuthority,
+  loadAuthoritySnapshot,
+  validateAuthority,
+  consumptionMarker,
+} from '../scripts/proofmode-production-authority.mjs';
 
 const sha = 'a'.repeat(40);
 const env = {
@@ -65,6 +71,51 @@ test('wrong head fails closed', () => {
   assert.throws(() => assertAuthoritySnapshot({
     ...snapshot, env: { ...env, EXPECTED_HEAD_SHA: 'b'.repeat(40) },
   }), /head moved/);
+});
+test('direct founder verbal authorization accepts authority_pr=0 without fetching a carrier PR', async () => {
+  const calls = [];
+  const noCarrierEnv = { ...env, AUTHORITY_PR: '0' };
+  const fakeFetch = async (url) => {
+    calls.push(url);
+    throw new Error(`unexpected fetch: ${url}`);
+  };
+  const loaded = await loadAuthoritySnapshot(noCarrierEnv, fakeFetch);
+  assert.deepEqual(loaded, { pr: null, review: null, comments: [], activation: null });
+  const receipt = await validateAuthority(noCarrierEnv, fakeFetch);
+  assert.equal(receipt.authorityPr, '0');
+  assert.equal(receipt.authenticatedBy, 'direct-founder');
+  assert.deepEqual(calls, []);
+});
+test('verbal authorization without a carrier PR rejects non-owner execution', async () => {
+  const noCarrierEnv = {
+    ...env,
+    AUTHORITY_PR: '0',
+    GITHUB_ACTOR: 'other',
+    TRIGGERING_ACTOR: 'other',
+  };
+  await assert.rejects(
+    validateAuthority(noCarrierEnv, async () => { throw new Error('unexpected fetch'); }),
+    /direct founder/,
+  );
+});
+test('review-receipt path still requires a carrier PR', async () => {
+  const reviewEnv = { ...env, AUTHORITY_PR: '0', AUTHORITY_RECEIPT: '5129412189' };
+  await assert.rejects(
+    validateAuthority(reviewEnv, async () => { throw new Error('unexpected fetch'); }),
+    /AUTHORITY_PR must be a positive integer/,
+  );
+});
+test('consume with no carrier PR is a clean no-op', async () => {
+  const calls = [];
+  const receipt = await consumeAuthority(
+    { ...env, AUTHORITY_PR: '0' },
+    async (url) => {
+      calls.push(url);
+      throw new Error(`unexpected fetch: ${url}`);
+    },
+  );
+  assert.equal(receipt.authorityPr, '0');
+  assert.deepEqual(calls, []);
 });
 test('protected access always validates and does not expose secrets at job scope', () => {
   const yaml = readFileSync(new URL('../.github/workflows/proofmode-production-playwright.yml', import.meta.url), 'utf8');
