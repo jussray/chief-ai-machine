@@ -49,8 +49,9 @@ test('zero-step failures are review evidence, never retry authority', () => {
   assert.equal(inspectJobs(page([])), 'evidence_missing');
 });
 
-function fake({ jobs = [job], laterHead = head, latestAttempt = 1 } = {}) {
+function fake({ jobs = [job], laterHead = head, latestAttempt = 1, afterJobs = null } = {}) {
   let branchReads = 0;
+  let jobsRead = false;
   const posts = [];
   return {
     posts,
@@ -59,11 +60,14 @@ function fake({ jobs = [job], laterHead = head, latestAttempt = 1 } = {}) {
         posts.push(path);
         return;
       }
-      if (path.includes('/jobs?')) return page(jobs);
+      if (path.includes('/jobs?')) {
+        jobsRead = true;
+        return page(jobs);
+      }
       if (path.includes('/git/ref/')) {
         return { object: { sha: ++branchReads === 1 ? head : laterHead } };
       }
-      return { ...run, run_attempt: branchReads ? latestAttempt : 1 };
+      return { ...run, run_attempt: branchReads ? latestAttempt : 1, ...(jobsRead ? afterJobs : null) };
     },
   };
 }
@@ -72,6 +76,7 @@ test('startup evidence never causes a GitHub mutation', async () => {
   const { api, posts } = fake();
   const result = await runLane(event, api);
   assert.equal(result.state, 'startup_review');
+  assert.equal(result.recurrenceFamily, 'zero_step_failure');
   assert.equal(result.retryAuthorized, false);
   assert.equal(result.mutationAuthorized, false);
   assert.deepEqual(posts, []);
@@ -83,6 +88,7 @@ test('executed failures remain non-mutating repair handoffs', async () => {
   });
   const result = await runLane(event, api);
   assert.equal(result.state, 'code_review');
+  assert.equal(result.recurrenceFamily, 'executed_step_failure');
   assert.equal(result.retryAuthorized, false);
   assert.equal(result.mutationAuthorized, false);
   assert.equal(result.mergeAuthorized, false);
@@ -96,6 +102,29 @@ test('stale head and superseded rerun remain non-mutating', async () => {
     assert.equal((await runLane(event, api)).state, 'stale_or_superseded');
     assert.deepEqual(posts, []);
   }
+});
+
+test('latest run is rechecked after jobs, with no family on superseded evidence', async () => {
+  for (const afterJobs of [{ run_attempt: 2 }, { conclusion: 'success' }, { workflow_id: 999 }]) {
+    const { api, posts } = fake({ afterJobs });
+    const result = await runLane(event, api);
+    assert.equal(result.state, 'stale_or_superseded');
+    assert.equal(Object.hasOwn(result, 'recurrenceFamily'), false);
+    assert.equal(result.mutationAuthorized, false);
+    assert.deepEqual(posts, []);
+  }
+});
+
+test('family labels are fixed and omitted when no failed step is observed', async () => {
+  const stepName = 'Run unit tests synthetic-private-step-marker';
+  const { api } = fake({
+    jobs: [{ ...job, steps: [{ name: stepName, conclusion: 'failure' }] }],
+  });
+  const result = await runLane(event, api);
+  assert.equal(result.recurrenceFamily, 'executed_step_failure');
+  assert.doesNotMatch(JSON.stringify(result), /synthetic-private-step-marker/);
+  const noFailure = fake({ jobs: [{ ...job, steps: [{ name: stepName, conclusion: 'success' }] }] });
+  assert.equal(Object.hasOwn(await runLane(event, noFailure.api), 'recurrenceFamily'), false);
 });
 
 test('Chief recovery workflow is read-only and cannot rerun Actions', () => {
