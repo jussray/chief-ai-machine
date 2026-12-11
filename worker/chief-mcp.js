@@ -186,8 +186,8 @@ function toolResult(value, modern) {
   return modern ? modernResult(base) : base;
 }
 
-function toolError(error, modern) {
-  const message = error instanceof Error ? error.message : 'Chief capability-plan proposal failed.';
+function toolError(modern) {
+  const message = 'Chief capability-plan proposal failed.';
   const base = {
     content: [{ type: 'text', text: message }],
     structuredContent: { errorCode: 'capability_plan_failed', message },
@@ -214,7 +214,7 @@ function validateCapabilityPlanArguments(args) {
     .filter((key) => !allowedProposalKeys.has(key))
     .sort();
   if (unexpected.length > 0) {
-    return `compose_capability_plan proposal contains unexpected fields: ${unexpected.join(', ')}`;
+    return 'compose_capability_plan proposal contains unexpected fields.';
   }
 
   const proposal = args.proposal;
@@ -291,10 +291,7 @@ async function composeCapabilityPlan(proposal) {
   ));
   const payload = await response.json();
   if (!response.ok || !isRecord(payload) || !isRecord(payload.data)) {
-    const message = isRecord(payload?.error) && typeof payload.error.message === 'string'
-      ? payload.error.message
-      : `Chief capability-plan proposal failed with HTTP ${response.status}.`;
-    throw new Error(message);
+    throw new Error('Chief capability-plan proposal response was rejected.');
   }
 
   assertNonAuthorizingProposal(payload.data);
@@ -430,7 +427,7 @@ export async function handleChiefMcp(request, envOrDeps = {}, maybeDeps) {
   try {
     const value = await composeCapabilityPlan(args.proposal);
     return jsonResponse(jsonRpc(message.id, toolResult(value, modern)));
-  } catch (error) {
-    return jsonResponse(jsonRpc(message.id, toolError(error, modern)));
+  } catch {
+    return jsonResponse(jsonRpc(message.id, toolError(modern)));
   }
 }
