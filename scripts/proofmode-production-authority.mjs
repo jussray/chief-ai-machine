@@ -4,6 +4,7 @@ export const AUTHORITY_MARKER =
   'PRODUCTION_ACTION_AUTHORIZED / EXACT_HEAD_BOUND / ONE_SHOT / MERGE_HOLD.';
 export const CONSUMPTION_PREFIX = 'proofmode-production-authority-consumed:v1';
 export const BRIDGE_WORKFLOW_PATH = '.github/workflows/proofmode-production-authority-bridge.yml';
+export const VERBAL_AUTHORITY_RECEIPT = 'founder-verbal-authorization';
 
 function requireValue(env, name) {
   const value = String(env[name] ?? '').trim();
@@ -77,21 +78,68 @@ export function assertBridgeActivation({ activation, env, authorityPr, expectedS
   return true;
 }
 
-export function assertAuthoritySnapshot({ pr, review, comments = [], activation = null, env }) {
+function parseAuthorityContext(env) {
   const expectedSha = requireValue(env, 'EXPECTED_HEAD_SHA');
   const repositoryOwner = requireValue(env, 'REPOSITORY_OWNER');
   const actor = requireValue(env, 'GITHUB_ACTOR');
   const triggeringActor = requireValue(env, 'TRIGGERING_ACTOR');
   const runAttempt = requireValue(env, 'GITHUB_RUN_ATTEMPT');
   const authorizeProduction = requireValue(env, 'AUTHORIZE_PRODUCTION');
-  const authorityPr = requirePositiveInteger(requireValue(env, 'AUTHORITY_PR'), 'AUTHORITY_PR');
-  const authorityReceipt = requireAuthorityReceipt(requireValue(env, 'AUTHORITY_RECEIPT'), 'AUTHORITY_RECEIPT');
+  const authorityReceipt = requireAuthorityReceipt(
+    requireValue(env, 'AUTHORITY_RECEIPT'),
+    'AUTHORITY_RECEIPT',
+  );
+  const rawAuthorityPr = optionalValue(env, 'AUTHORITY_PR');
+  const activationRunId = optionalValue(env, 'ACTIVATION_RUN_ID');
+  const directFounder = actor === repositoryOwner && triggeringActor === repositoryOwner;
+  const verbal = authorityReceipt === VERBAL_AUTHORITY_RECEIPT;
+  const noCarrierPr = verbal && (rawAuthorityPr === '' || rawAuthorityPr === '0');
 
   if (authorizeProduction !== 'true') throw new Error('Production authorization flag is not true');
   if (runAttempt !== '1') throw new Error('Workflow reruns cannot reuse production authority');
 
-  const directFounder = actor === repositoryOwner && triggeringActor === repositoryOwner;
-  const activationRunId = optionalValue(env, 'ACTIVATION_RUN_ID');
+  if (noCarrierPr) {
+    // The workflow contract makes authority_pr optional for verbal authority.
+    // Without a carrier PR there is nowhere to post a durable consumption
+    // marker, so this path is intentionally narrower than the review path:
+    // direct founder dispatch only, attempt 1 only, and no bridge activation.
+    // One-shot protection therefore rests on those dispatch properties rather
+    // than on a marker comment.
+    if (activationRunId) {
+      throw new Error('Verbal authorization without an authority PR cannot use bridge activation');
+    }
+    if (!directFounder) throw new Error('Verbal authorization requires direct founder execution');
+  }
+
+  return {
+    expectedSha,
+    repositoryOwner,
+    actor,
+    triggeringActor,
+    runAttempt,
+    authorizeProduction,
+    authorityPr: noCarrierPr
+      ? '0'
+      : requirePositiveInteger(rawAuthorityPr, 'AUTHORITY_PR'),
+    authorityReceipt,
+    activationRunId,
+    directFounder,
+    verbal,
+    noCarrierPr,
+  };
+}
+
+export function assertAuthoritySnapshot({ pr, review, comments = [], activation = null, env }) {
+  const {
+    expectedSha,
+    repositoryOwner,
+    authorityPr,
+    authorityReceipt,
+    activationRunId,
+    directFounder,
+    verbal,
+    noCarrierPr,
+  } = parseAuthorityContext(env);
   const bridgeFounder = activationRunId
     ? assertBridgeActivation({ activation, env, authorityPr, expectedSha })
     : false;
@@ -99,16 +147,20 @@ export function assertAuthoritySnapshot({ pr, review, comments = [], activation 
     throw new Error('Execution is not authenticated by founder actor or founder bridge activation');
   }
 
-  if (!pr || String(pr.number) !== authorityPr) throw new Error('Authority PR mismatch');
-  if (pr.state !== 'open') throw new Error('Authority PR must remain open');
-  if (pr.user?.login !== repositoryOwner) throw new Error('Authority PR is not founder-owned');
-  if (pr.head?.repo?.full_name && pr.head.repo.full_name !== env.GITHUB_REPOSITORY) {
-    throw new Error('Authority PR head must come from the canonical repository');
+  if (!noCarrierPr) {
+    if (!pr || String(pr.number) !== authorityPr) throw new Error('Authority PR mismatch');
+    if (pr.state !== 'open') throw new Error('Authority PR must remain open');
+    if (pr.user?.login !== repositoryOwner) throw new Error('Authority PR is not founder-owned');
+    if (pr.head?.repo?.full_name && pr.head.repo.full_name !== env.GITHUB_REPOSITORY) {
+      throw new Error('Authority PR head must come from the canonical repository');
+    }
+    if (pr.head?.sha !== expectedSha) throw new Error('Authority PR head moved');
   }
-  if (pr.head?.sha !== expectedSha) throw new Error('Authority PR head moved');
 
-  // Handle verbal authorization bypass: founder-verbal-authorization skips review requirement
-  if (authorityReceipt === 'founder-verbal-authorization') {
+  // Verbal authorization skips the review-receipt requirement. With a carrier
+  // PR it retains the durable consumption-marker check below; without one,
+  // parseAuthorityContext has already bound it to direct-founder attempt 1.
+  if (verbal) {
     if (!directFounder) throw new Error('Verbal authorization requires direct founder execution');
     const consumed = consumptionMarker(authorityReceipt, expectedSha);
     if (comments.some((comment) => String(comment.body ?? '').includes(consumed))) {
@@ -180,13 +232,17 @@ async function listAll(fetchImpl, env, path) {
 
 export async function loadAuthoritySnapshot(env = process.env, fetchImpl = globalThis.fetch) {
   const repository = requireValue(env, 'GITHUB_REPOSITORY');
-  const authorityPr = requirePositiveInteger(requireValue(env, 'AUTHORITY_PR'), 'AUTHORITY_PR');
-  const rawReceipt = requireValue(env, 'AUTHORITY_RECEIPT');
-  // The verbal sentinel has no review to fetch; assertAuthoritySnapshot still
-  // requires direct founder execution for it. Every other receipt must be a review id.
-  const verbal = rawReceipt === 'founder-verbal-authorization';
-  const authorityReceipt = verbal ? rawReceipt : requirePositiveInteger(rawReceipt, 'AUTHORITY_RECEIPT');
-  const activationRunId = optionalValue(env, 'ACTIVATION_RUN_ID');
+  const {
+    authorityPr,
+    authorityReceipt,
+    activationRunId,
+    verbal,
+    noCarrierPr,
+  } = parseAuthorityContext(env);
+
+  if (noCarrierPr) {
+    return { pr: null, review: null, comments: [], activation: null };
+  }
 
   const [pr, review, comments, activation] = await Promise.all([
     requestJson(fetchImpl, env, `/repos/${repository}/pulls/${authorityPr}`),
@@ -257,6 +313,12 @@ export async function discoverAuthority(env = process.env, fetchImpl = globalThi
 
 export async function consumeAuthority(env = process.env, fetchImpl = globalThis.fetch) {
   const validated = await validateAuthority(env, fetchImpl);
+  if (validated.authorityPr === '0') {
+    // No carrier PR exists to receive a consumption marker. This is a clean
+    // no-op only because validateAuthority has already required verbal
+    // receipt + direct founder actors + authorize_production=true + attempt 1.
+    return validated;
+  }
   const repository = requireValue(env, 'GITHUB_REPOSITORY');
   const body = [
     validated.consumedMarker,
