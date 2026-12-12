@@ -9,10 +9,10 @@ Chief AI Prompt Machine contains first-party proprietary material and may load o
 - `scripts/` browser JavaScript files
 - Repository root for `package.json`, `package-lock.json`, and other package-manager manifests
 
-No root npm package manifest or lockfile was found. The current browser interface loads JetBrains Mono and Inter through Google Fonts; those fonts remain governed by their respective upstream terms and are not owned by Juss Ray.
+The repository includes a root npm manifest (`package.json`) and lockfile (`package-lock.json`). These describe the declared and resolved npm dependencies; their presence does not establish a completed license inventory. The current browser interface loads JetBrains Mono and Inter through Google Fonts; those fonts remain governed by their respective upstream terms and are not owned by Juss Ray.
 
 ## Distribution rule
 
-Before adding or distributing any external font, icon set, script, model, template, or library, record its source, version, license, and any required attribution. If this repository later adopts a package manager, the resolved manifest and lockfile must be included in the third-party audit.
+Before adding or distributing any external font, icon set, script, model, template, or library, record its source, version, license, and any required attribution. For npm dependencies, use the current manifest and lockfile to identify resolved direct and transitive components, then verify the applicable upstream notices and licenses before distribution.
 
 This file is a boundary and audit record, not a substitute for upstream license texts. Do not label third-party fonts, libraries, platform APIs, or assets as owned by Juss Ray merely because the interface uses them.
