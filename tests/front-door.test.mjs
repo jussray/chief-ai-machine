@@ -26,9 +26,9 @@ test('public worker refuses all app/private API routes', async () => {
   expect(mutation.status).toBe(404);
 });
 
-test('public routes are exact homepage and query-only marker', () => {
+test('public routes cover vanity homepage queries while preserving FCR routing', () => {
   const config = JSON.parse(readFileSync(new URL('../wrangler.front-door.jsonc', import.meta.url), 'utf8'));
-  expect(config.routes.map(r => r.pattern)).toEqual(['chief.foundercontrolroom.org/', 'chief.foundercontrolroom.org/__frontdoor_home*', 'chief.jussco.company/', 'chief.jussco.company/login*', 'chief.jussco.company/signup*']);
+  expect(config.routes.map(r => r.pattern)).toEqual(['chief.foundercontrolroom.org/', 'chief.foundercontrolroom.org/__frontdoor_home*', 'chief.jussco.company/*', 'chief.jussco.company/login*', 'chief.jussco.company/signup*']);
   expect(config.routes.every(r => !r.pattern.includes('/api') && !r.pattern.includes('/admin'))).toBe(true);
   expect(config.preview_urls).toBe(false);
 });
@@ -113,4 +113,17 @@ test('standalone welcome matches the approved Chief Site composition with fixed 
   expect(response.headers.get('Content-Security-Policy')).toContain("img-src 'self' data: https://chief.jussco.chatgpt.site");
   expect(response.headers.get('Content-Security-Policy')).toContain("script-src 'none'");
   expect((await worker.fetch(new Request('https://chief.foundercontrolroom.org/'))).headers.get('Content-Security-Policy')).not.toContain('chatgpt.site');
+});
+
+test('vanity route includes query-bearing root; worker keeps non-public paths fail-closed', async () => {
+  const config = JSON.parse(readFileSync(new URL('../wrangler.front-door.jsonc', import.meta.url), 'utf8'));
+  const pattern = config.routes.find(r => r.pattern.startsWith('chief.jussco.company/')).pattern;
+  expect(pattern).toBe('chief.jussco.company/*');
+  for (const suffix of ['/?view=standalone', '/?utm_source=share']) {
+    expect((await worker.fetch(new Request('https://chief.jussco.company' + suffix))).status).toBe(200);
+  }
+  for (const suffix of ['/app?test=1', '/api/chief/runtime-proof?test=1', '/admin?test=1']) {
+    expect((await worker.fetch(new Request('https://chief.jussco.company' + suffix))).status).toBe(404);
+  }
+  expect((await worker.fetch(new Request('https://chief.jussco.company/?view=standalone', { method: 'POST' }))).status).toBe(404);
 });
