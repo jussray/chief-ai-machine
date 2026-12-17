@@ -14,17 +14,17 @@ test('one fixed synthetic request returns only a hash and narrow evidence', asyn
     calls++; assert.equal(url, `https://api.cloudflare.com/client/v4/accounts/${accountId}/browser-rendering/screenshot`);
     assert.equal(init.redirect, 'error'); assert.equal(init.headers.Authorization, `Bearer ${token}`);
     const body = JSON.parse(init.body); assert.equal(body.url, undefined); assert.equal(body.setJavaScriptEnabled, false);
-    return new Response(png, {headers: {'content-type':'image/png'}});
+    return new globalThis.Response(png, {headers: {'content-type':'image/png'}});
   }});
   assert.equal(calls, 1); assert.equal(r.state, 'VERIFIED'); assert.match(r.screenshotSha256, /^[a-f0-9]{64}$/);
   assert.equal(r.liveSiteVerified, false); assert.ok(!JSON.stringify(r).includes(token));
 });
 test('provider failure is sanitized and not retried', async () => {
-  let calls = 0; const r = await probe({accountId, token, fetcher: async () => {calls++; return new Response(token,{status:401});}});
+  let calls = 0; const r = await probe({accountId, token, fetcher: async () => {calls++; return new globalThis.Response(token,{status:401});}});
   assert.equal(calls, 1); assert.equal(r.state, 'BLOCKED'); assert.equal(r.httpStatus, 401); assert.ok(!JSON.stringify(r).includes(token));
 });
 test('non-PNG and transport errors are blocked', async () => {
-  for (const fetcher of [async () => new Response('{}',{headers:{'content-type':'image/png'}}), async () => {throw Error(token); }]) {
+  for (const fetcher of [async () => new globalThis.Response('{}',{headers:{'content-type':'image/png'}}), async () => {throw Error(token); }]) {
     const r = await probe({accountId,token,fetcher}); assert.equal(r.state,'BLOCKED'); assert.ok(!JSON.stringify(r).includes(token));
   }
 });

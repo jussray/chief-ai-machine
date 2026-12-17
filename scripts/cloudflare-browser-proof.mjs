@@ -10,7 +10,7 @@ export async function probe({accountId, token, fetcher = fetch}) {
   if (!/^[a-f0-9]{32}$/i.test(accountId ?? '') || !token || /\s/.test(token)) return blocked('CONFIGURATION_INVALID');
   try {
     const response = await fetcher(`https://api.cloudflare.com/client/v4/accounts/${accountId}/browser-rendering/screenshot`, {
-      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(30000),
+      method: 'POST', redirect: 'error', signal: globalThis.AbortSignal.timeout(30000),
       headers: {Authorization: `Bearer ${token}`, 'Content-Type': 'application/json'},
       body: JSON.stringify({html: fixture, setJavaScriptEnabled: false, viewport: {width: 640, height: 480}, screenshotOptions: {type: 'png'}, gotoOptions: {timeout: 15000, waitUntil: 'domcontentloaded'}}),
     });
@@ -25,5 +25,5 @@ export async function probe({accountId, token, fetcher = fetch}) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const result = await probe({accountId: process.env.CLOUDFLARE_ACCOUNT_ID, token: process.env.CLOUDFLARE_BROWSER_RENDERING_API_TOKEN});
-  console.log(JSON.stringify(result)); if (result.state !== 'VERIFIED') process.exitCode = 1;
+  process.stdout.write(JSON.stringify(result) + '\n'); if (result.state !== 'VERIFIED') process.exitCode = 1;
 }

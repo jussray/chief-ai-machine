@@ -10,6 +10,9 @@ on:
       - 'scripts/cloudflare-browser-proof*.mjs'
       - '.github/workflows/cloudflare-browser-provider-proof.yml'
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
