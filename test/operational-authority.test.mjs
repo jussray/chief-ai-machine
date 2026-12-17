@@ -117,6 +117,14 @@ describe('operational authority contract', () => {
     expect(safe.filter((finding) => finding.classification === 'superseded-pr-runs-not-cancelled')).toHaveLength(0);
   });
 
+  it('accepts cancelling only superseded pull-request runs by event expression', () => {
+    const safe = scanWorkflowText(
+      "name: Safe\non:\n  pull_request:\nconcurrency:\n  group: safe-${{ github.ref }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\njobs:\n  test:\n    runs-on: ubuntu-latest\n",
+      '.github/workflows/safe-pr-expression.yml',
+    );
+    expect(safe.filter((finding) => finding.classification === 'superseded-pr-runs-not-cancelled')).toHaveLength(0);
+  });
+
   it('does not require PR concurrency for workflows without pull_request triggers', () => {
     const findings = scanWorkflowText(
       'name: Issue only\non:\n  issues:\n    types: [closed]\njobs:\n  enforce:\n    runs-on: ubuntu-latest\n',
