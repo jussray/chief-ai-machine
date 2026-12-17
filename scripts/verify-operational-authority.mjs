@@ -59,7 +59,8 @@ function pullRequestWorkflowCancelsSupersededRuns(text) {
   const value = String(text || '');
   if (!/^\s*pull_request\s*:/m.test(value)) return true;
   const hasConcurrency = /^\s*concurrency\s*:/m.test(value);
-  const cancelsInProgress = /^\s*cancel-in-progress:\s*true\s*(?:#.*)?$/mi.test(value);
+  const cancelsInProgress = /^\s*cancel-in-progress:\s*true\s*(?:#.*)?$/mi.test(value)
+    || /^\s*cancel-in-progress:\s*\$\{\{\s*github\.event_name\s*==\s*'pull_request'\s*\}\}\s*(?:#.*)?$/mi.test(value);
   return hasConcurrency && cancelsInProgress;
 }
 
