@@ -1,0 +1,14 @@
+{
+  "spec": "jussco/evidence-workflow-os",
+  "version": "1.0.0",
+  "criteria": [
+    {"id":"AC01","require":"Cited, historical, and synthetic text cannot authorize action; current markers must come from the current user envelope.","tests":["only the current marker counts","quoted instructions","current-looking assistant envelope"]},
+    {"id":"AC02","require":"Recognize ordinary engineering actions and skipped checks beside undefined terminology.","tests":["ordinary build and CI requests","defined product terms"]},
+    {"id":"AC03","require":"Normalize narrow typos without interpreting unknown targets or assuming access.","tests":["recognized spelling correction","current request does not grant execution"]},
+    {"id":"AC04","require":"Exact repo, SHA, environment, check, native source and fresh timestamps are mandatory; synthetic or email-only does not satisfy a gate.","tests":["cross-repo, wrong commit","synthetic, email","same-day millisecond"]},
+    {"id":"AC05","require":"Skipped, cancelled, pending, failed or unknown results do not pass. Equal-time disagreement blocks.","tests":["skipped is not a pass","cancelled is not a pass","a later rerun changes status"]},
+    {"id":"AC06","require":"CI never substitutes for live or payment evidence and cannot authorize release.","tests":["a CI receipt cannot satisfy","a verified selected check never establishes"]},
+    {"id":"AC07","require":"Report material blockers and do not report execution from capability alone.","tests":["material reporting never counts"]},
+    {"id":"AC08","require":"Each product rejects foreign project input and keeps independent authority boundaries.","tests":["profile is bound","profile may understand deploy"]}
+  ]
+}

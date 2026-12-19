@@ -1,0 +1,24 @@
+{
+  "requests": [
+    {
+      "origin": "current-user",
+      "text": "skipped CI checks"
+    }
+  ],
+  "evidence": {
+    "target": {
+      "repo": "jussray/chief-ai-machine",
+      "sha": "39fd38818f6ba27de0be5be03ab7546637a5c7c9",
+      "notBefore": "2026-12-19T02:00:00Z"
+    },
+    "gates": [
+      {
+        "stage": "ci",
+        "environment": "pr",
+        "id": "example-required-check"
+      }
+    ],
+    "receipts": [],
+    "asOf": "2026-12-19T02:50:00Z"
+  }
+}
