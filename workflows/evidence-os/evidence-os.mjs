@@ -68,12 +68,12 @@ function stageResult(target, gate, receipts, now) {
     r.source===own(evidenceSources,gate.stage) && r.synthetic===false &&
     safeId(r.receiptId) && Number.isFinite(freshDate(r.observedAt)) &&
     freshDate(r.observedAt)>=freshDate(target.notBefore) && freshDate(r.observedAt)<=now);
-  if (matches.length===0) return {stage:gate.stage,check:gate.id,state:'unverified'};
+  if (matches.length===0) return {stage:gate.stage,environment:gate.environment,check:gate.id,state:'unverified'};
   const last=Math.max(...matches.map(v=>freshDate(v.observedAt)));
   const matching=matches.filter(v=>freshDate(v.observedAt)===last);
   const states=new Set(matching.map(r=>own(statusMap,r.status)??'unverified'));
-  if (states.size!==1) return {stage:gate.stage,check:gate.id,state:'conflicting'};
-  return {stage:gate.stage,check:gate.id,state:[...states][0],receiptIds:[...new Set(matching.map(r=>r.receiptId))]};
+  if (states.size!==1) return {stage:gate.stage,environment:gate.environment,check:gate.id,state:'conflicting'};
+  return {stage:gate.stage,environment:gate.environment,check:gate.id,state:[...states][0],receiptIds:[...new Set(matching.map(r=>r.receiptId))]};
 }
 
 export function evaluateEvidence({target,gates,receipts,asOf}={}) {

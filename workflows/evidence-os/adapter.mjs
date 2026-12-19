@@ -1,3 +1,4 @@
+import {createProofCookies} from './proof-receipt.mjs';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {anchorRequest,classifyRequests,evaluateEvidence,reportMaterial} from './evidence-os.mjs';
@@ -9,7 +10,7 @@ export function evaluateApp(input) {
   const result={app:profile.label,marker:anchor?.marker??null,requests:classifyRequests(anchor?.requests??input.requests??[],{
     capabilities:input.capabilities,glossary:input.glossary
   }), evidence:evaluateEvidence(input.evidence)};
-  return {...result, summary:reportMaterial(result)};
+  return {...result, summary:reportMaterial(result), proofCookies:createProofCookies(result.evidence,input.evidence.gates,input.evidence.receipts)};
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   try {
