@@ -1,6 +1,8 @@
 import {createProofCookies} from './proof-receipt.mjs';
 import {readFileSync} from 'node:fs';
-import {pathToFileURL} from 'node:url';
+import {pathToFileURL,URL} from 'node:url';
+import console from 'node:console';
+import process from 'node:process';
 import {anchorRequest,classifyRequests,evaluateEvidence,reportMaterial} from './evidence-os.mjs';
 const app=JSON.parse(readFileSync(new URL('./profile.json',import.meta.url),'utf8'));
 export const profile=Object.freeze(app);

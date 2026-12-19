@@ -6,6 +6,8 @@ export default defineConfig({
       ...configDefaults.exclude,
       // Discovery uses node:test; npm test executes these before Vitest.
       'discovery/*.test.mjs',
+      // Evidence OS uses node:test and is run by npm test before Vitest.
+      'workflows/evidence-os/*.test.mjs',
       // Browser provider proof uses node:test; its workflow executes it directly.
       'scripts/cloudflare-browser-proof.test.mjs',
       'ci-history/observe.test.mjs',
