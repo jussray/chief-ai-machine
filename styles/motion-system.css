@@ -1,0 +1,26 @@
+/* Chief AI front door motion system — jussco canon, wired 2026-12-19 (Lane A)
+   Law: content NEVER hidden waiting on animation. All motion inside
+   prefers-reduced-motion:no-preference; kill switch below. transform/opacity only. */
+:root{--juss-ease:cubic-bezier(.2,.7,.2,1);--juss-rise:.65s;--juss-tap:.32s}
+@media (prefers-reduced-motion:no-preference){
+  html{scroll-behavior:smooth}
+  @keyframes juss-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  @keyframes juss-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+  body.chief-brand-public .juss-rise{animation:juss-rise var(--juss-rise) var(--juss-ease) backwards}
+  body.chief-brand-public .juss-rise>*{animation:juss-rise var(--juss-rise) var(--juss-ease) backwards}
+  body.chief-brand-public .juss-rise>*:nth-child(2){animation-delay:.08s}
+  body.chief-brand-public .juss-rise>*:nth-child(3){animation-delay:.16s}
+  body.chief-brand-public .juss-rise>*:nth-child(4){animation-delay:.24s}
+  body.chief-brand-public .juss-rise>*:nth-child(5){animation-delay:.32s}
+  body.chief-brand-public .hero{will-change:transform}
+  body.chief-brand-public a,body.chief-brand-public button,body.chief-brand-public .features{transition:transform var(--juss-tap) var(--juss-ease),opacity var(--juss-tap) var(--juss-ease)}
+  body.chief-brand-public a:hover,body.chief-brand-public button:hover,body.chief-brand-public .features:hover{transform:translateY(-2px)}
+  body.chief-brand-public a:active,body.chief-brand-public button:active{transform:scale(.98)}
+  @supports (animation-timeline:view()){
+    @keyframes juss-reveal{from{opacity:.15;transform:translateY(24px)}to{opacity:1;transform:none}}
+    body.chief-brand-public .juss-reveal{animation:juss-reveal linear both;animation-timeline:view();animation-range:entry 0% entry 60%}
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
