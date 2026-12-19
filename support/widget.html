@@ -1,0 +1,34 @@
+<!-- Juss & Co support widget snippet. /brand decides colors/type per product via CSS vars.
+     Dynamic motion default; reduced-motion kill switch; crisis surfaces stay calm (no theatrics). -->
+<div class="juss-support" data-product="PRODUCT">
+  <button class="juss-support__open" aria-haspopup="dialog">Ask support</button>
+  <section class="juss-support__panel" role="dialog" aria-label="Support chat" hidden>
+    <div class="juss-support__log" aria-live="polite"></div>
+    <form class="juss-support__form"><input name="message" autocomplete="off" placeholder="Ask — answers come from the approved fact sheet"><button>Send</button></form>
+    <p class="juss-support__honest">Bot answers only from approved facts. Complaints &amp; payments go to Ray personally.</p>
+  </section>
+</div>
+<style>
+.juss-support{--brand:var(--product-accent,#7c5cff);font:inherit}
+.juss-support__panel{border:1px solid color-mix(in srgb,var(--brand) 45%,transparent);border-radius:16px;padding:1rem;backdrop-filter:blur(14px)}
+.juss-support__open{transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+.juss-support__open:hover{transform:translateY(-2px)}
+@media (prefers-reduced-motion:no-preference){.juss-support__panel{animation:juss-rise .55s cubic-bezier(.2,.7,.2,1) both}}
+@keyframes juss-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.juss-support *{animation:none!important;transition:none!important}}
+</style>
+<script type="module">
+// POSTs to the product's own /api/support (support-agent.mjs behind Council routing).
+// Fail-closed UI: network/model failure shows the contact door, never a fake answer.
+document.querySelectorAll(".juss-support").forEach(root=>{
+  const panel=root.querySelector(".juss-support__panel"),log=root.querySelector(".juss-support__log");
+  root.querySelector(".juss-support__open").onclick=()=>{panel.hidden=!panel.hidden};
+  root.querySelector("form").onsubmit=async e=>{e.preventDefault();
+    const message=new FormData(e.target).get("message");e.target.reset();
+    log.insertAdjacentHTML("beforeend",`<p><b>You:</b> ${message}</p>`);
+    try{const r=await fetch("/api/support",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message})});
+      const d=await r.json();log.insertAdjacentHTML("beforeend",`<p><b>Support:</b> ${d.answer}</p>`);
+    }catch{log.insertAdjacentHTML("beforeend",`<p><b>Support:</b> I'm offline right now and won't fake it — please use the contact door on this page.</p>`)}
+  };
+});
+</script>
