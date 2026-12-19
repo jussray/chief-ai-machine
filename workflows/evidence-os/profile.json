@@ -1,0 +1,6 @@
+{
+  "label": "Chief",
+  "repo": "jussray/chief-ai-machine",
+  "base": "39fd38818f6ba27de0be5be03ab7546637a5c7c9",
+  "role": "Summarizes evidence and proposes next actions without triggering execution."
+}
