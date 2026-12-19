@@ -51,7 +51,7 @@ test('standalone ProofMode tests delegate to the root Vitest runner', () => {
   const plugin = readPackage('../plugins/proofmode/package.json');
   const root = readPackage('../package.json');
   assert.equal(plugin.scripts.test, 'npm --prefix ../.. run test -- plugins/proofmode/test');
-  assert.match(root.scripts.test, /vitest run$/);
+  assert.match(root.scripts.test, /vitest run --exclude support\\/support-agent\\.test\\.mjs$/);
   assert.ok(root.devDependencies.vitest);
 });
 
