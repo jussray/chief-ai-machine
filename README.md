@@ -2,7 +2,7 @@
 
 ## Current evidence snapshot — 2026-12-20
 
-**Current main:** `7e7d7ba5d261b1e1575ef9ca12c47e2711ffff9d`.
+**Application-code commit audited:** `7e7d7ba5d261b1e1575ef9ca12c47e2711ffff9d`. This README status addition is documentation-only.
 
 The latest observed exact-main checks for Repo Reality Evidence, Control Room Test Ledger, Operational Proof Contract, Firewall v10 and Founder Safe PR Refresh passed. The repository still describes the application as **prototype UI and domain slices**. Provider execution, autonomous council runtime, durable multi-tenant storage and complete production integrations are not established by those checks. Production ProofMode Playwright, signed-in hosted workflows and verified production JussPay entitlement remain separate gates.
 
