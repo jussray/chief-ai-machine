@@ -1,5 +1,14 @@
 # Chief AI Prompt Machine
 
+## Current evidence snapshot — 2026-12-20
+
+**Current main:** `7e7d7ba5d261b1e1575ef9ca12c47e2711ffff9d`.
+
+The latest observed exact-main checks for Repo Reality Evidence, Control Room Test Ledger, Operational Proof Contract, Firewall v10 and Founder Safe PR Refresh passed. The repository still describes the application as **prototype UI and domain slices**. Provider execution, autonomous council runtime, durable multi-tenant storage and complete production integrations are not established by those checks. Production ProofMode Playwright, signed-in hosted workflows and verified production JussPay entitlement remain separate gates.
+
+Chief owns reasoning and capability selection; FCR owns governed approvals and execution. Do not infer execution authority or production readiness from a green source/contract check.
+
+
 ## Public attribution, licensing and billing
 
 **Public founder attribution:** Juss Rayy · Juss & Co. See the [company website](https://jussco.company) for public business information and licensing inquiries. Do not publish private founder or customer information, credentials, account verification documents, payment details or internal access material.
