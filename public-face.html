@@ -119,6 +119,31 @@
  [data-theme="dark"] .chief-brand-workspace :is(.topbar,.sidebar,.mobile-nav,.panel,.stat,.card,.citem,.tbl-wrap) {background:#15121e;backdrop-filter:none}
 }
 </style>
+<style>
+/* Juss motion, inline: front-door CSP is style-src 'unsafe-inline', so the
+   external motion stylesheet (#361) can never load here. Opacity-only
+   rise/reveal (no transforms, geometry-safe), content never hidden waiting
+   on animation, reduced-motion kill switch. */
+@media (prefers-reduced-motion:no-preference){
+  html{scroll-behavior:smooth}
+  @keyframes juss-rise{from{opacity:0}to{opacity:1}}
+  .juss-rise{animation:juss-rise .65s cubic-bezier(.2,.7,.2,1) backwards}
+  .juss-rise>*{animation:juss-rise .65s cubic-bezier(.2,.7,.2,1) backwards}
+  .juss-rise>*:nth-child(2){animation-delay:.08s}
+  .juss-rise>*:nth-child(3){animation-delay:.16s}
+  .juss-rise>*:nth-child(4){animation-delay:.24s}
+  a.button{transition:opacity .32s cubic-bezier(.2,.7,.2,1)}
+  a.button:hover{opacity:.88}
+  a.button:active{opacity:.75}
+  @supports (animation-timeline:view()){
+    @keyframes juss-reveal{from{opacity:.15}to{opacity:1}}
+    .juss-reveal{animation:juss-reveal linear both;animation-timeline:view();animation-range:entry 0% entry 60%}
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
 </head>
 <body class="chief-brand-public">
 <main>
@@ -134,7 +159,7 @@
     <p class="muted">Workspace access follows the application's existing access rules. Cloud synchronization and paid delivery are not enabled by this introduction.</p>
     <div class="actions"><a class="button primary" href="./index.html">Open Chief workspace</a><a class="button" href="#welcome">Back to welcome</a></div>
   </section>
-  <section class="entry-screen welcome-screen" id="welcome" aria-labelledby="welcome-heading">
+  <section class="entry-screen welcome-screen juss-rise" id="welcome" aria-labelledby="welcome-heading">
     <div class="eyebrow">Chief AI · A clear next step</div>
     <h1 id="welcome-heading">Welcome to Chief AI.</h1>
     <p class="lede">Turn a goal into a clear next step. Plan with evidence, organize company knowledge, and keep your work portable.</p>
@@ -195,6 +220,14 @@
     <a class="button" href="./counsel.html">Open COUNSEL</a>
     <a class="button" href="https://github.com/jussray/chief-ai-machine">View canonical source</a>
   </div>
+
+  <section class="juss-reveal" id="book">
+    <div class="eyebrow">Book / Contact</div>
+    <h2>Book a working session. Start with the outcome.</h2>
+    <p>Chief AI is in development as a public product; the browser-local workspace is what you can use today. To work with Juss &amp; Co directly — Quick Audit $49, Fix Sprint $149, Build Sprint $399 — send a reviewed inquiry. Nothing is booked or charged by the form; scope is confirmed in writing first.</p>
+    <div class="actions"><a class="button primary" href="https://www.jussco.company/contact.html?intent=chief">Send a booking inquiry</a><a class="button" href="https://www.jussco.company/services.html">See services &amp; prices</a><a class="button" href="https://www.instagram.com/jussnco/" rel="noopener noreferrer">DM @jussnco</a><a class="button" href="mailto:founder@jussco.company?subject=Chief%20AI%20inquiry">Email founder@jussco.company</a></div>
+    <p class="muted">Business accounts only. WhatsApp opens once the business number is confirmed — no unverified number is published here.</p>
+  </section>
 
   <footer>Public-safe definition only. Private prompts, drafts, logs, credentials, identity, and proprietary operating material are excluded.</footer>
   </div>
