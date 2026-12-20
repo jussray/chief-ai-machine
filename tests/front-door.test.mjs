@@ -127,3 +127,18 @@ test('vanity route includes query-bearing root; worker keeps non-public paths fa
   }
   expect((await worker.fetch(new Request('https://chief.jussco.company/?view=standalone', { method: 'POST' }))).status).toBe(404);
 });
+
+test('front door carries the booking door and inline motion (CSP-safe, #361/#362)', async () => {
+  const html = await (await worker.fetch(new Request(origin + '/'))).text();
+  // Booking section from #362 must exist on the live root, not only index.html.
+  expect(html).toContain('id="book"');
+  expect(html).toContain('https://www.jussco.company/contact.html?intent=chief');
+  expect(html).toContain('Nothing is booked or charged');
+  expect(html).not.toMatch(/wa\.me|whatsapp\.com/i);
+  // Motion from #361 must be inline: CSP style-src 'unsafe-inline' blocks
+  // external stylesheets, so an external motion CSS link would be dead code.
+  expect(html).toContain('@keyframes juss-rise');
+  expect(html).toContain('cubic-bezier(.2,.7,.2,1)');
+  expect(html).toContain('@media (prefers-reduced-motion:reduce)');
+  expect(html).not.toContain('styles/motion-system.css');
+});
