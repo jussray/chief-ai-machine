@@ -57,6 +57,7 @@ async function readPrompt(request) {
   return prompt && prompt.length <= MAX_PROMPT ? { prompt } : { status: 400 };
 }
 
+/** @param {{prompt?: string, text?: string, notice?: string}} [view] */
 const compose = ({prompt, text, notice} = {}) => '<div class="chief-chat-layout">' +
   '<div class="chief-chat-thread" role="region" aria-label="Conversation" tabindex="0">' +
   (prompt && text ? '<div class="chief-chat-turn"><div class="chief-chat-bubble is-you"><span>You</span><p>' +
