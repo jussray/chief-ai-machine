@@ -1,4 +1,5 @@
 /* global URL, Response, fetch, URLSearchParams, crypto, btoa, Headers, TextEncoder */
+import { founderChatAvailable, founderChatCss, founderChatPage } from './account-chat.mjs';
 import { privateFriendPage } from './account-friend.mjs';
 import { workspaceAction } from './workspace.mjs';
 import { accountScene, accountPresence, accountSceneCss, accountPageCss } from './account-visual.mjs';
@@ -11,10 +12,13 @@ const TOKEN=/^[\w-]+\.[\w-]+\.[\w-]+$/;
 export const accountPaths=new Set(['/login','/signup','/workspace','/account/request-code','/account/verify','/account/logout','/account/me','/account/start','/account/record','/account/council','/account/chatgpt/start','/account/chatgpt/callback']);
 const friendPaths=new Set(['/account/friend','/account/friend/resolve']);
 for(const path of friendPaths)accountPaths.add(path);
+const chatPaths=new Set(['/account/chat','/account/chat/ask']);
+for(const path of chatPaths)accountPaths.add(path);
+const accountHome=(role,env)=>role==='founder'&&founderChatAvailable(env)?'/account/chat':'/workspace';
 const headers={'Cache-Control':'private, no-store','X-Robots-Tag':'noindex, nofollow','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'"};
 const escape=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function page(title,body,status=200,workspaceView=false){
- return new Response('<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>'+escape(title)+' | CHIEF</title><style>'+accountSceneCss+accountPageCss+'</style></head><body class="chief-brand-workspace chief-account-page">'+accountScene+'<header class="chief-account-bar"><a href="/">CHIEF · Founder Intelligence OS</a><label class="chief-scene-control"><input type="checkbox" id="chief-scene-pause"> Pause scenery motion</label></header><main><h1>'+escape(title)+'</h1>'+(workspaceView?accountPresence:'')+body+'</main></body></html>',{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+function page(title,body,status=200,workspaceView=false,chatView=false){
+ return new Response('<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>'+escape(title)+' | CHIEF</title><style>'+accountSceneCss+accountPageCss+(chatView?founderChatCss:'')+'</style></head><body class="chief-brand-workspace chief-account-page">'+accountScene+'<header class="chief-account-bar"><a href="/">CHIEF · Founder Intelligence OS</a><label class="chief-scene-control"><input type="checkbox" id="chief-scene-pause"> Pause scenery motion</label></header><main><h1>'+escape(title)+'</h1>'+(workspaceView&&!chatView?accountPresence:'')+body+(chatView?accountPresence:'')+'</main></body></html>',{status,headers:{...headers,...(chatView?{'Referrer-Policy':'same-origin'}:{}),'Content-Type':'text/html; charset=utf-8'}});
 }
 function redirect(to,cookie){const h=new Headers({...headers,Location:to});for(const value of Array.isArray(cookie)?cookie:cookie?[cookie]:[])h.append('Set-Cookie',value);return new Response(null,{status:303,headers:h});}
 function sessionCookie(value,maxAge){return COOKIE+'='+value+'; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age='+maxAge;}
@@ -85,7 +89,7 @@ async function chatgptCallback(request,url,c,env,fetchImpl){
   const u=await verifiedAccount(c,s.access_token,fetchImpl);
   if(!u||u.id!==env.CHIEF_FOUNDER_SUBJECT||!Array.isArray(u.identities)||
      !u.identities.some(i=>i?.provider===CHATGPT_PROVIDER&&i.user_id===u.id&&i.identity_id===env.CHIEF_CHATGPT_FOUNDER_IDENTITY_ID))return deny();
-  return redirect('/workspace',[clear,sessionCookie(s.access_token,Math.min(900,Math.floor(s.expires_in)))]);
+  return redirect(accountHome('founder',env),[clear,sessionCookie(s.access_token,Math.min(900,Math.floor(s.expires_in)))]);
  }catch{return deny();}
 }
 const validEmail=email=>typeof email==='string'&&email.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -96,9 +100,10 @@ export async function handleAccount(request,env,fetchImpl=fetch){
  if(env?.CHIEF_ACCOUNTS_ENABLED!=='true')return page('Account service unavailable','<p>CHIEF account service is not activated.</p>',503);
  const c=config(env);
  if(!c)return page('Account service unavailable','<p>CHIEF account service has not been configured.</p>',503);
- const p=url.pathname;const isFriend=friendPaths.has(p);
+ const p=url.pathname;const isFriend=friendPaths.has(p);const isChat=chatPaths.has(p);
+ if(isChat&&!founderChatAvailable(env))return page('Not found','',404);
  if(isFriend&&env.CHIEF_PRIVATE_FRIEND_ENABLED!=='true')return page('Not found','',404);
- const isPost=p.startsWith('/account/')&&!['/account/me','/account/friend','/account/chatgpt/callback'].includes(p);
+ const isPost=p.startsWith('/account/')&&!['/account/me','/account/friend','/account/chat','/account/chatgpt/callback'].includes(p);
  if(request.method!==(isPost?'POST':'GET'))return page('Method not allowed','',405);
  if(isPost&&request.headers.get('origin')!==ORIGIN)return page('Request rejected','',403);
  try{
@@ -126,7 +131,7 @@ export async function handleAccount(request,env,fetchImpl=fetch){
    if(typeof s.access_token!=='string'||s.access_token.length>=4096||!TOKEN.test(s.access_token)||!Number.isFinite(s.expires_in)||s.expires_in<1)return page('Account service unavailable','',503);
    const identity=await verifyIdentity(c,s.access_token,env,fetchImpl);
    if(!identity||(identity.role!=='founder'&&env.CHIEF_PUBLIC_SIGNUP_ENABLED!=='true'))return page('Account not admitted','',403);
-   return redirect('/workspace',sessionCookie(s.access_token,Math.min(900,Math.floor(s.expires_in))));
+   return redirect(accountHome(identity.role,env),sessionCookie(s.access_token,Math.min(900,Math.floor(s.expires_in))));
   }
   if(p==='/account/logout'){
    const token=readToken(request);
@@ -137,11 +142,18 @@ export async function handleAccount(request,env,fetchImpl=fetch){
   if(!identity)return p==='/account/me'?Response.json({error:'authentication_required'},{status:401,headers}):redirect('/login');
   if(identity.role!=='founder'&&env.CHIEF_PUBLIC_SIGNUP_ENABLED!=='true')return page('Account not admitted','',403);
   if(p==='/account/me')return Response.json({id:identity.id,role:identity.role},{headers});
+  if(isChat){
+   if(identity.role!=='founder')return page('Founder access required','',403);
+   const chat=await founderChatPage(p,request,env,fetchImpl);
+   return page(chat.title,chat.body,chat.status||200,true,true);
+  }
   if(isFriend){
    const friend=await privateFriendPage(request);
    return page(friend.title,friend.body||'',friend.status||200);
   }
   const result=await workspaceAction(p,request,c,readToken(request),identity,fetchImpl);
+  if(p==='/workspace'&&identity.role==='founder'&&founderChatAvailable(env)&&!result.status&&!result.redirect)
+   result.body='<p><a href="/account/chat">Chat with Chief</a></p>'+result.body;
   if(p==='/workspace'&&env.CHIEF_PRIVATE_FRIEND_ENABLED==='true'&&!result.status&&!result.redirect)
    result.body='<p><a href="/account/friend">Tell Tales · private Friend Mode</a></p>'+result.body;
   if(result.redirect)return redirect(result.redirect);
