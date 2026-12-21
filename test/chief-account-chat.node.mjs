@@ -93,5 +93,5 @@ test('provider failure is honest and never exposes its body',async()=>{
   const r=await handleAccount(post(),env,f.fetch);
   assert.equal(r.status,503);
   const page=await r.text();
-  assert.match(page,/No substitute response/);assert.doesNotMatch(page,/fixture internal response/);
+  assert.match(page,/No answer came back/);assert.doesNotMatch(page,/fixture internal response/);
 });
