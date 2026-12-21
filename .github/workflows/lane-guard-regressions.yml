@@ -1,0 +1,34 @@
+name: Lane Guard Regression Proof
+
+on:
+  push:
+    branches: [main, 'fix/lane-guard-census-*']
+    paths:
+      - 'systems/lane-guards/**'
+      - '.github/workflows/lane-guard-regressions.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'systems/lane-guards/**'
+      - '.github/workflows/lane-guard-regressions.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out exact candidate
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Verify exact source and recurrence guards
+        env:
+          EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD_SHA"
+          python3 systems/lane-guards/test_lane_guards.py

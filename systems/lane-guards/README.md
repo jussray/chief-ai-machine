@@ -26,7 +26,9 @@ workspace; this repo copy is the exported artifact. Export law (Ray,
 2. **Census pagination guard.** An exact-head check-runs census asserts
    pagination completeness — `total_count` vs fetched, all pages — before
    any full-bar claim. A truncated census, or a `total_count` that moves
-   mid-read, refuses. It never rounds up to green.
+   mid-read, refuses. An empty census or repeated check ID also refuses.
+   The classifier independently checks positive, complete, unique receipts.
+   It never rounds up to green.
 3. **Self-checking merge gate.** The merge path re-reads the PR head and
    the exact-head census itself at merge time and refuses on any failed or
    pending check, unclassified or unproven skip, or stale/moved head. The
@@ -36,6 +38,7 @@ workspace; this repo copy is the exported artifact. Export law (Ray,
 4. **Skip citations.** Every classified skip in a receipt cites the
    workflow condition and the diff-not-triggering evidence. Only
    skipped-by-condition with both citations counts as proven.
+   A cancelled check cannot be reclassified as a conditional skip.
    Skipped-by-needs-chain and cancelled-without-replacement are not proof —
    implant or re-trigger the check on the exact head. Receipt rendering
    refuses an uncited skip.
@@ -63,6 +66,9 @@ pending check at merge time, already-merged re-fire) and passes the clean
 case. 20/20 at implant, including the real THINK-TANK #75/#76 diffs as the
 duplicate fixture.
 
+The exact-head CI Python job runs the checked-in lane guard regression
+suite. Hosted results and runtime connector validation remain separate.
+
 ## Standing law these guards serve
 
 - Full-bar merges only: current against main, exact-head checks fresh and
@@ -75,3 +81,6 @@ duplicate fixture.
   creation count before firing.
 - Green before merge, in full. Gates working as designed are classified,
   never weakened.
+
+
+The repository's Lane Guard Regression Proof workflow runs the regression harness on exact-head repair pushes and relevant pull requests. Passing it does not establish complete repository CI or deployment proof.

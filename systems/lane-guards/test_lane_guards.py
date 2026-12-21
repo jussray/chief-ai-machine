@@ -40,6 +40,27 @@ check("census refuses total_count moving mid-read",
                              "check_runs": [run(p, f"c{p}")]}),
       expect_refusal=True)
 
+check("census refuses empty result",
+      lambda: g.fetch_all_check_runs("r", 1, lambda p: {
+          "total_count": 0, "check_runs": []}), expect_refusal=True)
+check("census refuses duplicate check ID across pages",
+      lambda: g.fetch_all_check_runs("r", 1, lambda p: {
+          "total_count": 2, "check_runs": [run(1, "build")]}),
+      expect_refusal=True)
+check("classifier refuses empty census",
+      lambda: g.classify_census({
+          "total_count": 0, "fetched": 0, "pages": 1, "runs": []}),
+      expect_refusal=True)
+check("classifier refuses incomplete census",
+      lambda: g.classify_census({
+          "total_count": 2, "fetched": 1, "pages": 1,
+          "runs": [run(1, "build")]}), expect_refusal=True)
+check("classifier refuses duplicate check IDs",
+      lambda: g.classify_census({
+          "total_count": 2, "fetched": 2, "pages": 2,
+          "runs": [run(1, "build"), run(1, "build")]}),
+      expect_refusal=True)
+
 # --- guard 4: skip citations
 census_skip = {"total_count": 2, "fetched": 2, "pages": 1,
                "runs": [run(1, "build"), run(2, "deploy", concl="skipped")]}
@@ -61,6 +82,12 @@ cited = {"deploy": {"class": "skipped-by-condition",
 check("cited condition skip passes full bar",
       lambda: (_ for _ in ()).throw(AssertionError)
       if not g.classify_census(census_skip, cited)["full_bar"] else None)
+check("cancelled check cannot masquerade as a conditional skip",
+      lambda: (_ for _ in ()).throw(AssertionError)
+      if g.classify_census({
+          "total_count": 1, "fetched": 1, "pages": 1,
+          "runs": [run(1, "deploy", concl="cancelled")]}, cited)["full_bar"]
+      else None)
 check("receipt refuses uncited proven skip",
       lambda: g.render_receipt("r", 1, "a"*40, {
           "total_count": 1, "fetched": 1, "pages": 1, "deduped": 1,
