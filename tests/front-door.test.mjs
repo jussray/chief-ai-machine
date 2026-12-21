@@ -142,3 +142,11 @@ test('front door carries the booking door and inline motion (CSP-safe, #361/#362
   expect(html).toContain('@media (prefers-reduced-motion:reduce)');
   expect(html).not.toContain('styles/motion-system.css');
 });
+
+
+test('public Chief site CTA uses the canonical standalone front door instead of the retired site', async () => {
+  const response = await worker.fetch(new Request(origin + '/'));
+  const html = await response.text();
+  expect(html).toContain('href="https://chief.jussco.company/">Open Chief AI Site');
+  expect(html).not.toContain('https://chief.p9s5nbwqyt.chatgpt.site');
+});
