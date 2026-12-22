@@ -1,0 +1,84 @@
+name: Chief public front door preparation
+
+# Source-only proof. No production environment, Cloudflare API token or upload.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'front-door/**'
+      - 'public-face.html'
+      - 'wrangler.front-door.jsonc'
+      - 'scripts/chief-front-door-preflight.mjs'
+      - 'tests/chief-front-door-preflight.node.mjs'
+      - 'tests/front-door.test.mjs'
+      - '.github/workflows/chief-front-door-prepare.yml'
+  workflow_dispatch:
+    inputs:
+      expected_head_sha:
+        description: Exact current main SHA to verify and package (no upload)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chief-front-door-prepare-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.expected_head_sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Check exact source and canonical main for manual preparation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/verify-worker-build-root.sh "$EXPECTED_HEAD_SHA" / wrangler.front-door.jsonc front-door/worker.mjs
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$GITHUB_REF" = refs/heads/main
+            test "$GITHUB_SHA" = "$EXPECTED_HEAD_SHA"
+            test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')" = "$EXPECTED_HEAD_SHA"
+          fi
+      - name: Verify strict Worker scope and local customer journey
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/chief-front-door"
+          node --test tests/chief-front-door-preflight.node.mjs
+          node scripts/chief-front-door-preflight.mjs "$RUNNER_TEMP/chief-front-door/source-receipt.json"
+      - name: Prepare isolated bundle without touching Cloudflare
+        run: |
+          set -euo pipefail
+          WRANGLER_SEND_METRICS=false npx --yes wrangler@4.110.0 deploy --dry-run \
+            --config wrangler.front-door.jsonc --outdir "$RUNNER_TEMP/chief-front-door/bundle"
+      - name: Recheck exact source and seal prepared bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq '.commit.sha')" = "$EXPECTED_HEAD_SHA"
+          fi
+          node scripts/chief-front-door-preflight.mjs "$RUNNER_TEMP/chief-front-door/source-receipt.json"
+          cd "$RUNNER_TEMP/chief-front-door"
+          find bundle -type f -print0 | sort -z | xargs -0 -r sha256sum > bundle-sha256sums.txt
+          test -s bundle-sha256sums.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chief-front-door-prepared-only-${{ env.EXPECTED_HEAD_SHA }}
+          path: ${{ runner.temp }}/chief-front-door
+          if-no-files-found: error
+          retention-days: 7
