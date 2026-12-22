@@ -35,7 +35,7 @@ export async function verifyJourney(worker) {
   const standalone = 'https://chief.jussco.company';
   const legacy = 'https://chief.foundercontrolroom.org';
   const site = 'https://chief.jussco.chatgpt.site';
-  const request = (url, method = 'GET') => worker.fetch(new Request(url, {method}));
+  const request = (url, method = 'GET') => worker.fetch(new globalThis.Request(url, {method}));
   const root = await request(standalone + '/?next=https://example.com/');
   assert.equal(root.status, 200);
   const body = await root.text();
