@@ -19,6 +19,16 @@
     "CHIEF_FEDERATED_RELAY_KEY_ID": "chief-ai-machine:relay-v3:2026-09",
     "CHIEF_FEDERATED_RELAY_KEY_VALID_FROM": "2026-09-13T00:00:00.000Z"
   },
+  "previews": {
+    "vars": {
+      "FCR_RELAY_SUPABASE_URL": "https://preview.invalid",
+      "CHIEF_FEDERATED_RELAY_KEY_ID": "chief-ai-preview-disabled",
+      "CHIEF_FEDERATED_RELAY_KEY_VALID_FROM": "2026-12-21T00:00:00.000Z"
+    },
+    "version_metadata": {
+      "binding": "CF_VERSION_METADATA"
+    }
+  },
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
