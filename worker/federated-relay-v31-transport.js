@@ -198,20 +198,24 @@ async function supabaseRequest(env, path, init = {}, fetchImpl = fetch) {
   const text = await response.text();
   let data = null;
   if (text) { try { data = JSON.parse(text); } catch { data = text; } }
-  if (!response.ok) throw new RelayV31Error(typeof data?.message === 'string' ? data.message : 'relay_database_error', response.status >= 500 ? 503 : 409);
+  if (!response.ok) {
+    if (data?.code === '40P01') throw new RelayV31Error('relay_deadlock_retry', 503);
+    if (data?.code === '40001') throw new RelayV31Error('relay_serialization_retry', 503);
+    throw new RelayV31Error(typeof data?.message === 'string' ? data.message : 'relay_database_error', response.status >= 500 ? 503 : 409);
+  }
   return data;
 }
 async function findStored(env, messageId, fetchImpl) {
   const select = 'message_id,semantic_fingerprint,delivery_fingerprint,receipt,status,superseded_by_message_id';
   const data = await supabaseRequest(env,
-    `/rest/v1/federated_relay_messages?message_id=eq.${encodeURIComponent(messageId)}&select=${encodeURIComponent(select)}&limit=1`,
+    `/rest/v1/federated_relay_v31_messages?message_id=eq.${encodeURIComponent(messageId)}&select=${encodeURIComponent(select)}&limit=1`,
     { method: 'GET', headers: { Accept: 'application/json' } }, fetchImpl);
   return Array.isArray(data) && data.length ? data[0] : null;
 }
 async function findFinalizedReplyForParent(env, parentMessageId, fetchImpl) {
   const select = 'message_id,envelope,delivery_status';
   const data = await supabaseRequest(env,
-    `/rest/v1/federated_relay_outbox?parent_message_id=eq.${encodeURIComponent(parentMessageId)}&relation_type=eq.reply&select=${encodeURIComponent(select)}&limit=1`,
+    `/rest/v1/federated_relay_v31_outbox?parent_message_id=eq.${encodeURIComponent(parentMessageId)}&relation_type=eq.reply&select=${encodeURIComponent(select)}&limit=1`,
     { method: 'GET', headers: { Accept: 'application/json' } }, fetchImpl);
   const row = Array.isArray(data) && data.length ? data[0] : null;
   return row?.envelope ? row : null;
@@ -257,9 +261,10 @@ async function canonicalReceipt(envelope, verified, env, acceptedAt) {
 }
 async function acceptEnvelope(envelope, env, fetchImpl) {
   const deliveryFingerprint = await deliveryFingerprintV31(envelope);
+  const semanticFingerprint = await semanticFingerprintV31(envelope);
   const existing = await findStored(env, envelope.messageId, fetchImpl);
   if (existing) {
-    relayAssert(existing.delivery_fingerprint === deliveryFingerprint, 'relay_message_id_collision', 409);
+    relayAssert(existing.semantic_fingerprint === semanticFingerprint && existing.delivery_fingerprint === deliveryFingerprint, 'relay_message_id_collision', 409);
     return { delivery: 'duplicate', receipt: existing.receipt, currentState: existing.status, supersededByMessageId: existing.superseded_by_message_id ?? null };
   }
 
@@ -287,7 +292,6 @@ async function acceptEnvelope(envelope, env, fetchImpl) {
   const acceptedAt = new Date().toISOString();
   const key = await verifyEnvelopeSignature(envelope, env, acceptedAt);
   relayAssert(Date.parse(acceptedAt) <= expires, 'relay_expired', 409);
-  const semanticFingerprint = await semanticFingerprintV31(envelope);
   const evidenceDigest = await evidenceDigestV31(envelope.evidence);
   const successorProofCookie = await successorProofCookieV31(envelope, deliveryFingerprint);
   const receipt = await canonicalReceipt(envelope, { semanticFingerprint, deliveryFingerprint, evidenceDigest, successorProofCookie, key }, env, acceptedAt);
@@ -558,9 +562,9 @@ export async function handleFederatedRelayV31Transport(request, env, fetchImpl =
     relayAssert(typeof raw === 'string' && new TextEncoder().encode(raw).byteLength <= MAX_ENVELOPE_BYTES, 'relay_envelope_too_large', 413);
     let parsed;
     try { parsed = JSON.parse(raw); } catch { throw new RelayV31Error('relay_json_invalid'); }
-    if (parsed?.contract === KEY_QUERY_CONTRACT) return handleKeyQuery(parsed, env);
-    if (parsed?.contract === DELIVERY_ACK_CONTRACT) return handleDeliveryAck(parsed, env, fetchImpl);
-    if (parsed?.contract === REPLY_REFRESH_CONTRACT) return handleReplyRefresh(parsed, env, fetchImpl);
+    if (parsed?.contract === KEY_QUERY_CONTRACT) return await handleKeyQuery(parsed, env);
+    if (parsed?.contract === DELIVERY_ACK_CONTRACT) return await handleDeliveryAck(parsed, env, fetchImpl);
+    if (parsed?.contract === REPLY_REFRESH_CONTRACT) return await handleReplyRefresh(parsed, env, fetchImpl);
 
     const envelope = parseCanonicalEnvelopeV31(raw);
     const result = await acceptEnvelope(envelope, env, fetchImpl);

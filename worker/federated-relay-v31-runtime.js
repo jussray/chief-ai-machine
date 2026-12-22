@@ -31,7 +31,11 @@ async function supabaseRequest(env, path, init, fetchImpl) {
   const text = await response.text();
   let data = null;
   if (text) { try { data = JSON.parse(text); } catch { data = text; } }
-  if (!response.ok) throw new RelayV31Error(typeof data?.message === 'string' ? data.message : 'relay_database_error', response.status >= 500 ? 503 : 409);
+  if (!response.ok) {
+    if (data?.code === '40P01') throw new RelayV31Error('relay_deadlock_retry', 503);
+    if (data?.code === '40001') throw new RelayV31Error('relay_serialization_retry', 503);
+    throw new RelayV31Error(typeof data?.message === 'string' ? data.message : 'relay_database_error', response.status >= 500 ? 503 : 409);
+  }
   return data;
 }
 async function supabaseGet(env, path, fetchImpl) {
@@ -158,7 +162,7 @@ async function loadOutbox(env, messageId, fetchImpl) {
   ].join(',');
   const data = await supabaseGet(
     env,
-    `/rest/v1/federated_relay_outbox?message_id=eq.${encodeURIComponent(messageId)}&select=${encodeURIComponent(select)}&limit=1`,
+    `/rest/v1/federated_relay_v31_outbox?message_id=eq.${encodeURIComponent(messageId)}&select=${encodeURIComponent(select)}&limit=1`,
     fetchImpl,
   );
   const row = Array.isArray(data) ? data[0] : null;
