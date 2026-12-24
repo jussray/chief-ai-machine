@@ -1,0 +1,75 @@
+name: Agent Contract v1
+
+on:
+  pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
+
+concurrency:
+  group: agent-contract-v1-${{ github.event.pull_request.number || github.event.merge_group.head_sha || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-agent-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out exact proof subject
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.EXPECTED_HEAD_SHA }}
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Verify exact head
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          printf 'expected=%s\nactual=%s\n' "$EXPECTED_HEAD_SHA" "$actual"
+          test "$actual" = "$EXPECTED_HEAD_SHA"
+      - name: Verify juss/agent-contract@v1
+        env:
+          EXPECTED_REPOSITORY: ${{ github.repository }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const crypto = require('node:crypto');
+          const path = '.control-room/agent-contract.v1.json';
+          const fail = (message) => { console.error(`agent-contract-v1: ${message}`); process.exit(1); };
+          if (!fs.existsSync(path)) fail(`missing ${path}`);
+          const c = JSON.parse(fs.readFileSync(path, 'utf8'));
+          if (c.contract !== 'juss/agent-contract@v1' || c.version !== 1 || c.status !== 'active') fail('identity/version/status drift');
+          if (c.binding?.repository !== process.env.EXPECTED_REPOSITORY || c.binding?.defaultBranch !== 'main') fail('repository/default branch binding drift');
+          if (c.binding?.authorityHost !== 'jussray/founder-control-room' || c.binding?.reasoningHost !== 'jussray/chief-ai-machine' || c.binding?.behaviorHost !== 'jussray/promptos') fail('OS host binding drift');
+          if (c.binding?.canonicalSchema !== 'github:jussray/founder-control-room/contracts/juss-agent-contract-v1.schema.json' || c.binding?.schemaRequiredAtRuntime !== false || c.binding?.runtimeDependencyOnPeers !== false) fail('schema or runtime dependency drift');
+          const digest = crypto.createHash('sha256').update(JSON.stringify(c.kernel)).digest('hex');
+          if (c.kernelFingerprint !== `sha256:${digest}`) fail('kernel fingerprint mismatch');
+          const exact = (actual, expected, label) => { if (JSON.stringify(actual) !== JSON.stringify(expected)) fail(`${label} drifted`); };
+          exact(c.kernel?.controlModel, ['DECLARE','PERMIT','ATTEMPT','RECORD','PROVE','DECIDE'], 'control model');
+          exact(c.kernel?.requiredMissionFields, ['goal','definitionOfDone','target','constraints','stopCondition'], 'mission fields');
+          exact(c.kernel?.requiredAuthorityFields, ['requester','decisionOwner','authorityCeiling','allowedActions','forbiddenActions','protectedResources','approvalGates'], 'authority fields');
+          exact(c.kernel?.requiredStateFields, ['repository','branch','immutableFingerprint','truthObservedAt','evidenceRefs'], 'state fields');
+          exact(c.kernel?.requiredExecutionFields, ['ownerLane','smallestReversibleAction','idempotencyKey','timeoutOrStop','singleWriter'], 'execution fields');
+          exact(c.kernel?.requiredProofFields, ['executionEvidence','independentOutcomeEvidence','proofLevel','classification'], 'proof fields');
+          exact(c.kernel?.truthClassifications, ['VERIFIED','INFERRED','UNKNOWN','BLOCKED'], 'truth classifications');
+          exact(c.kernel?.proofLevels, ['plan-only','local-evidence','exact-head','deployed-observation','outcome-verified'], 'proof levels');
+          exact(c.kernel?.taskStates, ['OPEN','ACTIVE','BLOCKED','PROOF_PENDING','PROVEN','CLEARED'], 'task states');
+          exact(c.kernel?.returnContract, ['REALITY','FIX','PROOF','RISK','ROLLBACK','NEXT GATE'], 'return contract');
+          for (const n of ['humanAuthorityIsRoot','intentIsNotAuthority','capabilityIsNotPermission','planIsNotAction','actionIsNotOutcomeProof','receiptIsNotOutcomeProof','evidenceIsNotDecision','providerSuccessIsNotOutcomeTruth','consensusDoesNotAuthorizeMutation','mutationRequiresBoundAuthority','ambiguousMutationRequiresReconciliation','staleProofCannotCarryForward','localStricterRulesWin','rollbackOrSafeContinuationRequired']) if (c.kernel?.invariants?.[n] !== true) fail(`required invariant disabled: ${n}`);
+          const overlays = c.binding?.localOverlays;
+          if (!Array.isArray(overlays) || overlays.length === 0 || new Set(overlays).size !== overlays.length) fail('localOverlays must be non-empty and unique');
+          for (const item of overlays) if (typeof item !== 'string' || item.startsWith('/') || item.includes('..') || !fs.existsSync(item)) fail(`unsafe or missing local overlay: ${String(item)}`);
+          const authority = String(c.binding?.authorityRule ?? '');
+          for (const phrase of ['no merge','deploy','publish','spend','credential','database','DNS','destructive']) if (!authority.includes(phrase)) fail(`authority boundary missing: ${phrase}`);
+          console.log(`agent-contract-v1 VERIFIED ${process.env.EXPECTED_REPOSITORY} ${c.kernelFingerprint} exact-head=${process.env.EXPECTED_HEAD_SHA}`);
+          NODE
