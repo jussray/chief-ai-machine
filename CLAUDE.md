@@ -248,3 +248,6 @@ Work is done only when:
 - documentation matches the implementation;
 - rollback or recovery is understood;
 - the founder can tell what happened without decoding machine theater.
+
+## Mandatory founder Sauce Guard
+Inherit the canonical policy in jussray/founder-control-room/.agents/skills/sauce-guard/SKILL.md. Current You must approve exact public copy; FCR revalidation and provider readback are required before claiming publication. Missing evidence or approval means hold. Do not expose proprietary mechanics, private content, credentials, raw diffs, or provider payloads. Use fixed opaque uppercase event codes at logger sinks; the changed-line CI guard scripts/verify-sauce-guard-egress.mjs is mandatory and does not replace publication approval.
