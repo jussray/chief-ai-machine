@@ -16,6 +16,12 @@ on:
 permissions:
   contents: read
 
+# Superseded PR checks can cancel only other checks for the same PR.
+# Owner-dispatched production observations are isolated by run ID.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   contract:
     runs-on: ubuntu-22.04
