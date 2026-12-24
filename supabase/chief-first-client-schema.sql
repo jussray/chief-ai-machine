@@ -18,7 +18,15 @@ revoke all on public.chief_business_records from public, anon, authenticated;
 grant select on public.chief_business_records to authenticated;
 grant insert (owner_id,record_key,kind,title,detail,classification) on public.chief_business_records to authenticated;
 create policy chief_owner_read on public.chief_business_records for select to authenticated
-using (owner_id=(select auth.uid()) and (select auth.jwt()->>'is_anonymous')='false');
+using (owner_id=(select auth.uid()) and (select auth.jwt()->>'is_anonymous')='false'
+  and (coalesce((select auth.jwt()->'app_metadata'->'chief_test_account'),'false'::jsonb)='false'::jsonb
+    or (record_key='chief-controlled-test-v1' and kind='knowledge' and classification='user_reported'
+      and title='Synthetic Chief test record'
+      and detail='Synthetic test data only. Not customer or founder activity.')));
 create policy chief_owner_insert on public.chief_business_records for insert to authenticated
-with check (owner_id=(select auth.uid()) and (select auth.jwt()->>'is_anonymous')='false');
+with check (owner_id=(select auth.uid()) and (select auth.jwt()->>'is_anonymous')='false'
+  and (coalesce((select auth.jwt()->'app_metadata'->'chief_test_account'),'false'::jsonb)='false'::jsonb
+    or (record_key='chief-controlled-test-v1' and kind='knowledge' and classification='user_reported'
+      and title='Synthetic Chief test record'
+      and detail='Synthetic test data only. Not customer or founder activity.')));
 commit;
