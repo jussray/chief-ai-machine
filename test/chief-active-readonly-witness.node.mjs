@@ -5,15 +5,17 @@ import { witnessChiefProduction } from '../scripts/chief-active-readonly-witness
 
 const sha='a'.repeat(40), id='12345678-1234-1234-1234-123456789abc';
 const origin='https://chief.foundercontrolroom.org', repo='jussray/chief-ai-machine';
+const githubMain='https://api.github.com/repos/'+repo+'/git/ref/heads/main';
+const githubChecks='https://api.github.com/repos/'+repo+'/commits/'+sha+'/check-runs?per_page=100';
 const env={GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_REF:'refs/heads/main',GITHUB_REPOSITORY:repo,GITHUB_ACTOR:'jussray',GITHUB_TRIGGERING_ACTOR:'jussray',GITHUB_RUN_ATTEMPT:'1',EXPECTED_HEAD_SHA:sha,GITHUB_SHA:sha,GH_TOKEN:'synthetic-gh',CLOUDFLARE_ACCESS_CLIENT_ID:'synthetic-id',CLOUDFLARE_ACCESS_CLIENT_SECRET:'synthetic-secret'};
 function fixture(over={}) {
  const calls=[];let mainReads=0,versionReads=0;
  const fetchImpl=async(url,opts)=>{
   calls.push({url,opts});
-  if(url.includes('api.github.com')){
+  if(url===githubMain||url===githubChecks){
    assert.equal(opts.method,'GET');assert.equal(opts.redirect,'error');assert.equal(opts.headers.Authorization,'Bearer synthetic-gh');
    assert.ok(!('CF-Access-Client-Id' in opts.headers));
-   if(url.endsWith('/git/ref/heads/main')){mainReads++;return Response.json({ref:'refs/heads/main',object:{sha:over.mainDrift&&mainReads===2?'b'.repeat(40):sha}})}
+   if(url===githubMain){mainReads++;return Response.json({ref:'refs/heads/main',object:{sha:over.mainDrift&&mainReads===2?'b'.repeat(40):sha}})}
    return Response.json({total_count:over.total??1,check_runs:[{name:'Workers Builds: chief-ai',head_sha:sha,app:{id:over.app??85455},status:'completed',conclusion:'success',output:{summary:'Version ID: '+id}}]});
   }
   assert.ok(url===origin+'/version'||url===origin+'/mcp');
@@ -67,4 +69,17 @@ test('workflow keeps credentials exclusively in manual protected job; no deploy,
  assert.doesNotMatch(contract,/secrets\./);assert.match(active,/github.event_name == 'workflow_dispatch'/);
  assert.match(active,/name: Cloudflare Production/);assert.match(active,/checks: read/);assert.match(active,/github.triggering_actor == github.repository_owner/);
  assert.doesNotMatch(w,/deployments: write|issues: write|actions: write|npx wrangler|CLOUDFLARE_API_TOKEN|authorize_production|proofmode-production-authority\.mjs|model inference/i);
+});
+
+test('fixture rejects deceptive GitHub URLs and unapproved repository paths',async()=>{
+ const {fetchImpl}=fixture();
+ const options={method:'GET',redirect:'error',headers:{Authorization:'Bearer synthetic-gh'}};
+ for(const url of [
+  'https://api.github.com.example.invalid/repos/'+repo+'/git/ref/heads/main',
+  'https://example.invalid/api.github.com/repos/'+repo+'/git/ref/heads/main',
+  'https://api.github.com@example.invalid/repos/'+repo+'/git/ref/heads/main',
+  'http://api.github.com/repos/'+repo+'/git/ref/heads/main',
+  'https://api.github.com/repos/another/repo/git/ref/heads/main',
+  'https://api.github.com/repos/'+repo+'/git/ref/heads/main?unexpected=true',
+ ]) await assert.rejects(fetchImpl(url,options),{code:'ERR_ASSERTION'});
 });
