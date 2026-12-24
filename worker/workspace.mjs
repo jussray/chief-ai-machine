@@ -23,6 +23,7 @@ async function data(c,token,identity,fetchImpl,rows){
 }
 function record(identity,key,kind,title,detail){return {owner_id:identity.id,record_key:key,kind,title,detail,classification:kinds.get(kind)};}
 export async function workspaceAction(path,request,c,token,identity,fetchImpl){
+  if(identity.role==='test')return {status:403,title:'Dedicated test account restricted'};
   if(path==='/account/council')return synthesizeAccountCouncil(request,identity);
   if(path==='/account/start'){
     if(identity.role!=='founder')return {status:403,title:'Founder access required'};
