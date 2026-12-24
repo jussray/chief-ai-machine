@@ -2,6 +2,7 @@
 import { founderChatAvailable, founderChatCss, founderChatPage } from './account-chat.mjs';
 import { privateFriendPage } from './account-friend.mjs';
 import { workspaceAction } from './workspace.mjs';
+import { controlledTestWorkspace } from './account-test-workspace.mjs';
 import { accountScene, accountPresence, accountSceneCss, accountPageCss } from './account-visual.mjs';
 const ORIGIN='https://chief.foundercontrolroom.org';
 const COOKIE='__Host-chief_session';
@@ -9,7 +10,7 @@ const OAUTH_COOKIE='__Host-chief_oauth';
 const CHATGPT_PROVIDER='custom:chatgpt';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN=/^[\w-]+\.[\w-]+\.[\w-]+$/;
-export const accountPaths=new Set(['/login','/signup','/workspace','/account/request-code','/account/verify','/account/logout','/account/me','/account/start','/account/record','/account/council','/account/chatgpt/start','/account/chatgpt/callback']);
+export const accountPaths=new Set(['/login','/signup','/workspace','/account/request-code','/account/verify','/account/logout','/account/me','/account/start','/account/record','/account/council','/account/chatgpt/start','/account/chatgpt/callback','/account/test-record']);
 const friendPaths=new Set(['/account/friend','/account/friend/resolve']);
 for(const path of friendPaths)accountPaths.add(path);
 const chatPaths=new Set(['/account/chat','/account/chat/ask']);
@@ -44,8 +45,30 @@ async function verifiedAccount(c,token,fetchImpl){
  if(!UUID.test(u?.id||'')||!u.email_confirmed_at||u.is_anonymous!==false)return null;
  return u;
 }
+// Supabase app_metadata is provider-admin managed; user_metadata is never authority.
+// An enrolled or provider-marked test subject cannot fall through to member/founder.
+const testMarkerPresent=u=>u?.app_metadata&&Object.hasOwn(u.app_metadata,'chief_test_account');
+const testMarked=u=>testMarkerPresent(u)&&u.app_metadata.chief_test_account===true;
+const sameSubject=(a,b)=>UUID.test(a||'')&&UUID.test(b||'')&&a.toLowerCase()===b.toLowerCase();
+const testCandidate=(u,env)=>(testMarkerPresent(u)&&u.app_metadata.chief_test_account!==false)||sameSubject(u.id,env.CHIEF_TEST_ACCOUNT_SUBJECT);
+function testEnrollment(c,env){
+ const subject=String(env.CHIEF_TEST_ACCOUNT_SUBJECT||''),email=String(env.CHIEF_TEST_ACCOUNT_EMAIL||'');
+ const project=String(env.CHIEF_TEST_ACCOUNT_PROJECT_REF||'');
+ if(env.CHIEF_TEST_ACCOUNT_ENABLED!=='true'||env.CHIEF_TEST_ACCOUNT_POLICY_VERIFIED!=='true'||
+    !UUID.test(subject)||subject!==subject.toLowerCase()||!UUID.test(env.CHIEF_FOUNDER_SUBJECT||'')||sameSubject(subject,env.CHIEF_FOUNDER_SUBJECT)||
+    !validEmail(email)||email!==email.toLowerCase().trim()||
+    !/^[a-z0-9]{20}$/.test(project)||c.url!=='https://'+project+'.supabase.co')return null;
+ return {subject,email};
+}
 async function verifyIdentity(c,token,env,fetchImpl){
- const u=await verifiedAccount(c,token,fetchImpl);return u?{id:u.id,role:UUID.test(env.CHIEF_FOUNDER_SUBJECT||'')&&u.id===env.CHIEF_FOUNDER_SUBJECT?'founder':'member'}:null;
+ const u=await verifiedAccount(c,token,fetchImpl);
+ if(!u)return null;
+ if(testCandidate(u,env)){
+  const enrolled=testEnrollment(c,env);
+  if(!enrolled||!testMarked(u)||u.id!==enrolled.subject||typeof u.email!=='string'||u.email.toLowerCase().trim()!==enrolled.email||typeof u.email_confirmed_at!=='string'||!Number.isFinite(Date.parse(u.email_confirmed_at)))return null;
+  return {id:u.id,role:'test'};
+ }
+ return {id:u.id,role:UUID.test(env.CHIEF_FOUNDER_SUBJECT||'')&&u.id===env.CHIEF_FOUNDER_SUBJECT?'founder':'member'};
 }
 export async function accountIdentity(request,env,fetchImpl=fetch){const c=config(env);return c?verifyIdentity(c,readToken(request),env,fetchImpl):null;}
 function form(mode,social=false){return page(mode==='signup'?'Create your account':'Sign in','<p>Use your email to receive a one-time verification code.</p><form method="post" action="/account/request-code"><input type="hidden" name="mode" value="'+mode+'"><label>Email<input type="email" name="email" maxlength="254" autocomplete="email" required></label><button>Send code</button></form>'+(social?'<form method="post" action="/account/chatgpt/start"><button data-oai-siwc-button>Continue with ChatGPT</button></form>':'')+'<p><a href="'+(mode==='signup'?'/login':'/signup')+'">'+(mode==='signup'?'Already have an account? Sign in':'New to CHIEF? Create an account')+'</a></p>');}
@@ -87,7 +110,7 @@ async function chatgptCallback(request,url,c,env,fetchImpl){
   if(typeof s.access_token!=='string'||s.access_token.length>=4096||!TOKEN.test(s.access_token)||
      !Number.isFinite(s.expires_in)||s.expires_in<1)return deny();
   const u=await verifiedAccount(c,s.access_token,fetchImpl);
-  if(!u||u.id!==env.CHIEF_FOUNDER_SUBJECT||!Array.isArray(u.identities)||
+  if(!u||testCandidate(u,env)||u.id!==env.CHIEF_FOUNDER_SUBJECT||!Array.isArray(u.identities)||
      !u.identities.some(i=>i?.provider===CHATGPT_PROVIDER&&i.user_id===u.id&&i.identity_id===env.CHIEF_CHATGPT_FOUNDER_IDENTITY_ID))return deny();
   return redirect(accountHome('founder',env),[clear,sessionCookie(s.access_token,Math.min(900,Math.floor(s.expires_in)))]);
  }catch{return deny();}
@@ -107,6 +130,15 @@ export async function handleAccount(request,env,fetchImpl=fetch){
  if(request.method!==(isPost?'POST':'GET'))return page('Method not allowed','',405);
  if(isPost&&request.headers.get('origin')!==ORIGIN)return page('Request rejected','',403);
  try{
+  // Existing signed-in test sessions cannot enter pre-auth flows that may send
+  // another OTP or start an identity-linking challenge. Anonymous login is unchanged.
+  const preAdmissionPaths=['/login','/signup','/account/request-code','/account/verify','/account/chatgpt/start','/account/chatgpt/callback'];
+  if(preAdmissionPaths.includes(p)){
+   const token=readToken(request);
+   if(token){const current=await verifiedAccount(c,token,fetchImpl);
+    if(current&&testCandidate(current,env))return page('Dedicated test session restricted','<a href="/workspace">Return to test workspace</a>',403);
+   }
+  }
   if(p==='/signup'&&env.CHIEF_PUBLIC_SIGNUP_ENABLED!=='true')return page('Registration not open','<a href="/login">Sign in</a>',403);
   if(p==='/login'||p==='/signup')return form(p.slice(1),p==='/login'&&await chatgptReady(c,env,fetchImpl));
   if(p==='/account/chatgpt/start')return await chatgptStart(c,env,fetchImpl);
@@ -130,7 +162,8 @@ export async function handleAccount(request,env,fetchImpl=fetch){
    const s=await r.json();
    if(typeof s.access_token!=='string'||s.access_token.length>=4096||!TOKEN.test(s.access_token)||!Number.isFinite(s.expires_in)||s.expires_in<1)return page('Account service unavailable','',503);
    const identity=await verifyIdentity(c,s.access_token,env,fetchImpl);
-   if(!identity||(identity.role!=='founder'&&env.CHIEF_PUBLIC_SIGNUP_ENABLED!=='true'))return page('Account not admitted','',403);
+   if(!identity||(identity.role==='test'&&email!==testEnrollment(c,env)?.email)||
+      (identity.role!=='founder'&&identity.role!=='test'&&env.CHIEF_PUBLIC_SIGNUP_ENABLED!=='true'))return page('Account not admitted','',403);
    return redirect(accountHome(identity.role,env),sessionCookie(s.access_token,Math.min(900,Math.floor(s.expires_in))));
   }
   if(p==='/account/logout'){
@@ -140,6 +173,15 @@ export async function handleAccount(request,env,fetchImpl=fetch){
   }
   const identity=await accountIdentity(request,env,fetchImpl);
   if(!identity)return p==='/account/me'?Response.json({error:'authentication_required'},{status:401,headers}):redirect('/login');
+  if(identity.role==='test'){
+   if(url.search)return page('Test account request rejected','',400);
+   if(p==='/account/me')return Response.json({id:identity.id,role:identity.role},{headers});
+   if(p!=='/workspace'&&p!=='/account/test-record')return page('Dedicated test account restricted','',403);
+   const result=await controlledTestWorkspace(p,request,c,readToken(request),identity,fetchImpl);
+   if(result.redirect)return redirect(result.redirect);
+   return page(result.title,result.body||'',result.status||200);
+  }
+  if(p==='/account/test-record')return page('Dedicated test account required','',403);
   if(identity.role!=='founder'&&env.CHIEF_PUBLIC_SIGNUP_ENABLED!=='true')return page('Account not admitted','',403);
   if(p==='/account/me')return Response.json({id:identity.id,role:identity.role},{headers});
   if(isChat){
