@@ -1,0 +1,71 @@
+name: Chief Active Read-only Production Witness
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/proofmode-readonly-witness.yml'
+      - 'scripts/chief-active-readonly-witness.mjs'
+      - 'test/chief-active-readonly-witness.node.mjs'
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: 'Exact current main already serving Chief production'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# Superseded PR checks can cancel only other checks for the same PR.
+# Owner-dispatched production observations are isolated by run ID.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  contract:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+      - run: node --test test/chief-active-readonly-witness.node.mjs
+  active-readonly:
+    name: Observe existing protected Chief production
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    needs: [contract]
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    environment:
+      name: Cloudflare Production
+    permissions:
+      contents: read
+      checks: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version: '24'
+      - name: Verify current main and active read-only runtime
+        env:
+          EXPECTED_HEAD_SHA: ${{ inputs.expected_sha }}
+          GITHUB_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_ACCESS_CLIENT_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          CLOUDFLARE_ACCESS_CLIENT_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
+        run: node scripts/chief-active-readonly-witness.mjs
+      - name: Preserve bounded observation receipt
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: chief-active-readonly-witness-${{ github.sha }}
+          path: chief-active-readonly-receipt.json
+          if-no-files-found: error
+          retention-days: 14
