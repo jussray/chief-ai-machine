@@ -91,6 +91,10 @@ test('Sauce Guard blocks structured console output and computed sensitive log si
   const file = 'src/privacy-check.ts';
   const badCalls = [
     'console.dir(providerResponse);',
+    'console[method](providerResponse);',
+    'logger[method](customerEmail);',
+    'process.stderr[method](privateUserId);',
+    'console[method]("SAFE_EVENT");',
     'console.table(customerRecords);',
     "console['dir'](providerResponse);",
     "console['table'](customerRecords);",
@@ -112,4 +116,14 @@ test('Sauce Guard blocks structured console output and computed sensitive log si
     const diff = '+++ b/' + file + '\n@@ -1,0 +1,1 @@\n+' + source + '\n';
     assert.equal(scanAddedLines(diff, { [file]: source }).length, 0, source);
   }
+});
+
+
+test('native compiler and pinned JavaScript AST parser are separate', async () => {
+  const compiler = (await import('typescript')).default;
+  const parser = (await import('typescript-ast')).default;
+  assert.match(compiler.version, /^7[.]/);
+  assert.equal(parser.version, '5.9.3');
+  assert.equal(typeof parser.createSourceFile, 'function');
+  assert.ok(JSON.parse(read('package.json')).scripts.typecheck.includes('node_modules/typescript/bin/tsc'));
 });

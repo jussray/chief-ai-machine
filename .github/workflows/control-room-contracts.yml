@@ -15,6 +15,22 @@ on:
       - "scripts/verify-cookie-contract.mjs"
       - "scripts/verify-founder-chief-pair.mjs"
       - "scripts/bake-worker-release-sha.mjs"
+      - "scripts/verify-sauce-guard-egress.mjs"
+      - "test/sauce-guard-egress.check.mjs"
+      - "scripts/**"
+      - "src/**"
+      - "app/**"
+      - "server/**"
+      - "api/**"
+      - "functions/**"
+      - "supabase/functions/**"
+      - "plugins/proofmode/src/**"
+      - "AGENTS.md"
+      - "CHATGPT.md"
+      - "CLAUDE.md"
+      - "PERPLEXITY.md"
+      - "AGENTS_FOUNDER_INTELLIGENCE.md"
+      - "package-lock.json"
       - "package.json"
       - "wrangler.jsonc"
       - "worker/**"
@@ -44,6 +60,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0
           ref: ${{ env.EXPECTED_HEAD_SHA }}
 
       - name: Record and verify exact head
@@ -64,6 +81,47 @@ jobs:
 
       - name: Validate repo-local catalog
         run: node scripts/verify-control-room-tests.mjs
+
+      - name: Verify Sauce Guard regressions
+        run: node --test test/sauce-guard-egress.check.mjs
+
+      - name: Verify changed logging egress
+        shell: bash
+        env:
+          SAUCE_GUARD_EVENT: ${{ github.event_name }}
+          SAUCE_GUARD_PR_BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          SAUCE_GUARD_PUSH_BEFORE_SHA: ${{ github.event.before || '' }}
+        run: |
+          set -euo pipefail
+          valid_sha() {
+            [[ "$1" =~ ^[0-9a-f]{40}$ ]] && [[ "$1" != 0000000000000000000000000000000000000000 ]]
+          }
+          case "$SAUCE_GUARD_EVENT" in
+            pull_request)
+              valid_sha "$SAUCE_GUARD_PR_BASE_SHA"
+              git cat-file -e "$SAUCE_GUARD_PR_BASE_SHA^{commit}"
+              SAUCE_GUARD_BASE_SHA="$(git merge-base HEAD "$SAUCE_GUARD_PR_BASE_SHA")"
+              ;;
+            push)
+              SAUCE_GUARD_BASE_SHA="$SAUCE_GUARD_PUSH_BEFORE_SHA"
+              ;;
+            workflow_dispatch)
+              if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+                SAUCE_GUARD_BASE_SHA="$(git rev-parse HEAD^)"
+              else
+                git fetch --no-tags origin main
+                SAUCE_GUARD_BASE_SHA="$(git merge-base HEAD FETCH_HEAD)"
+                if [[ "$SAUCE_GUARD_BASE_SHA" == "$(git rev-parse HEAD)" ]]; then
+                  SAUCE_GUARD_BASE_SHA="$(git rev-parse HEAD^)"
+                fi
+              fi
+              ;;
+            *) exit 1 ;;
+          esac
+          valid_sha "$SAUCE_GUARD_BASE_SHA"
+          git cat-file -e "$SAUCE_GUARD_BASE_SHA^{commit}"
+          git merge-base --is-ancestor "$SAUCE_GUARD_BASE_SHA" HEAD
+          node scripts/verify-sauce-guard-egress.mjs --base="$SAUCE_GUARD_BASE_SHA"
 
       - name: Verify Worker version receipt
         run: npx vitest run test/worker-version.test.js
