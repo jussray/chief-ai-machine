@@ -26,7 +26,7 @@ export function classifyWitness(httpStatus, rawBody, expectedSha) {
 
 export async function runWitness({ url = process.env.CHIEF_IDENTITY_URL || DEFAULT_IDENTITY_URL,
   expectedSha = process.env.EXPECTED_MAIN_SHA, fetchImpl = fetch } = {}) {
-  let status = 0, text = '';
+  let status, text;
   try {
     const res = await fetchImpl(url, { redirect: 'manual', headers: { accept: 'application/json' } });
     status = res.status; text = await res.text();
