@@ -5,7 +5,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import ts from 'typescript';
+// TS7 ships a native compiler, not the legacy JavaScript parser API.
+// Keep the scanner parser pinned independently from the production compiler.
+import ts from 'typescript-ast';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE_PATH = /^(?:scripts|src|worker|app|server|api|functions|supabase\/functions|plugins\/proofmode\/src)\/.*\.(?:[cm]?js|jsx|tsx?|mts|cts)$/;
@@ -48,27 +50,26 @@ function loggerTarget(expr) {
   if (ts.isPropertyAccessExpression(expr)) {
     name = expr.name.text;
     owner = expr.expression;
-  } else if (ts.isElementAccessExpression(expr)
-    && ts.isStringLiteralLike(expr.argumentExpression)) {
-    name = expr.argumentExpression.text;
+  } else if (ts.isElementAccessExpression(expr)) {
+    name = ts.isStringLiteralLike(expr.argumentExpression) ? expr.argumentExpression.text : null;
     owner = expr.expression;
   } else {
     return null;
   }
   if (ts.isIdentifier(owner)) {
-    if (owner.text === 'console' && CONSOLE_OUTPUT_METHODS.has(name)) {
+    if (owner.text === 'console' && (name === null || CONSOLE_OUTPUT_METHODS.has(name))) {
       return { fixedEventAllowed: SAFE_EVENT_METHODS.has(name) };
     }
-    if ((owner.text === 'logger' || owner.text === 'log') && SAFE_EVENT_METHODS.has(name)) {
-      return { fixedEventAllowed: true };
+    if ((owner.text === 'logger' || owner.text === 'log') && (name === null || SAFE_EVENT_METHODS.has(name))) {
+      return { fixedEventAllowed: name !== null };
     }
   }
-  if (name === 'write'
+  if ((name === null || name === 'write')
     && ts.isPropertyAccessExpression(owner)
     && (owner.name.text === 'stdout' || owner.name.text === 'stderr')
     && ts.isIdentifier(owner.expression)
     && owner.expression.text === 'process') {
-    return { fixedEventAllowed: true };
+    return { fixedEventAllowed: name === 'write' };
   }
   return null;
 }
