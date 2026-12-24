@@ -1,5 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { writeFileSync } from 'node:fs';
+import { TextDecoder } from 'node:util';
 import { selectTrustedChiefVersion } from './validate-chief-preview.mjs';
 import { chiefAccessHeaders } from './chief-proof-request.mjs';
 
@@ -23,7 +24,7 @@ function context(env) {
 
 async function request(fetchImpl, url, init) {
   try {
-    return await fetchImpl(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(15000) });
+    return await fetchImpl(url, { ...init, redirect: 'error', signal: globalThis.AbortSignal.timeout(15000) });
   } catch { fail('WITNESS_TRANSPORT_FAILED'); }
 }
 async function getJson(response) {
@@ -62,7 +63,7 @@ export async function witnessChiefProduction(env, fetchImpl = fetch) {
   catch { fail('WITNESS_PROVIDER_BUILD_UNVERIFIED'); }
   // No credential is sent on the anonymous probe. Redirects must not be followed.
   let anonymous;
-  try { anonymous = await fetchImpl(ORIGIN + '/version', { method: 'GET', redirect: 'manual', signal: AbortSignal.timeout(15000) }); }
+  try { anonymous = await fetchImpl(ORIGIN + '/version', { method: 'GET', redirect: 'manual', signal: globalThis.AbortSignal.timeout(15000) }); }
   catch { fail('WITNESS_TRANSPORT_FAILED'); }
   if (![301,302,303,307,308,401,403].includes(anonymous.status) || anonymous.redirected) fail('WITNESS_ACCESS_BOUNDARY_UNVERIFIED');
   try { await anonymous.body?.cancel(); } catch { /* best-effort disposal */ }
