@@ -8,6 +8,7 @@ export const PROVIDER_INTEGRATION_STATES = Object.freeze([
 
 const MAX_RESPONSE_BYTES = 64 * 1024;
 const TIMEOUT_MS = 60_000;
+const SAFE_MUSE_MODEL = /^muse-spark-1\.(?:1|2|3)$/;
 
 const PROVIDERS = Object.freeze({
   openai: {
@@ -25,7 +26,6 @@ const PROVIDERS = Object.freeze({
   muse: {
     key: 'MODEL_API_KEY',
     model: 'CHIEF_MUSE_MODEL',
-    defaultModel: 'muse-spark-1.3',
     url: 'https://api.meta.ai/v1/responses',
   },
 });
@@ -35,18 +35,17 @@ function configFor(env, provider) {
   if (!config) throw new Error('unsupported provider');
   const key = typeof env?.[config.key] === 'string' ? env[config.key].trim() : '';
   const configuredModel = typeof env?.[config.model] === 'string' ? env[config.model].trim() : '';
-  return {
-    ...config,
-    key,
-    modelName: configuredModel || config.defaultModel,
-  };
+  const modelName = provider === 'muse'
+    ? (SAFE_MUSE_MODEL.test(configuredModel) ? configuredModel : '')
+    : (configuredModel || config.defaultModel);
+  return { ...config, key, modelName };
 }
 
 export function chiefProviderStates(env = {}) {
   return Object.fromEntries(Object.keys(PROVIDERS).map((provider) => {
     const config = configFor(env, provider);
     return [provider, {
-      state: config.key ? 'INTEGRATED' : 'ABSENT',
+      state: !config.key ? 'ABSENT' : config.modelName ? 'INTEGRATED' : 'PRESENT',
       model: config.modelName,
       secretName: PROVIDERS[provider].key,
     }];
@@ -124,7 +123,7 @@ export async function invokeChiefProvider(env, input, fetchImpl = fetch) {
   if (sensitivity === 'restricted') throw new Error('restricted context is not authorized for external providers');
 
   const config = configFor(env, provider);
-  if (!config.key) throw new Error(`${provider} provider is not configured`);
+  if (!config.key || !config.modelName) throw new Error(`${provider} provider is not configured`);
 
   let headers;
   let body;

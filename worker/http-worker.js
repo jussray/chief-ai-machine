@@ -54,7 +54,7 @@ async function handleRuntimeProof(request, env) {
   if (!provider || !providers[provider]) {
     return Response.json({ ok: false, error: 'unsupported_provider' }, { status: 400 });
   }
-  if (providers[provider].state === 'ABSENT') {
+  if (!['INTEGRATED', 'VERIFIED'].includes(providers[provider].state)) {
     return Response.json({ ok: false, error: 'provider_not_configured' }, { status: 503 });
   }
 
