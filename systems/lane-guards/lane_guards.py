@@ -71,14 +71,22 @@ def fetch_all_check_runs(repo, pr_number, fetch_page=None, per_page=100):
                 "owner": OWNER, "repo": repo, "pullNumber": pr_number,
                 "method": "get_check_runs", "perPage": per_page, "page": page})
     runs, page, total = [], 1, None
+    seen = set()
     while True:
         d = fetch_page(page)
         if total is None:
             total = d["total_count"]
+            if type(total) is not int or total <= 0:
+                raise GuardRefusal("census has no positive check count")
         elif d["total_count"] != total:
             raise GuardRefusal(
                 f"census total_count moved mid-read ({total} -> "
                 f"{d['total_count']}): checks are being created; re-census")
+        for check in d["check_runs"]:
+            check_id = check.get("id")
+            if type(check_id) is not int or check_id in seen:
+                raise GuardRefusal("census contains missing or repeated check ID")
+            seen.add(check_id)
         runs.extend(d["check_runs"])
         if len(runs) >= total:
             break
@@ -120,8 +128,15 @@ def classify_census(census, skip_citations=None):
     both citations counts as proven; needs-chain and cancelled-unproven
     never count (implant the check instead).
     """
+    runs = census["runs"]
+    ids = [r.get("id") for r in runs]
+    if (not runs or census["total_count"] != len(runs)
+            or census["fetched"] != len(runs)
+            or any(type(i) is not int for i in ids)
+            or len(set(ids)) != len(ids)):
+        raise GuardRefusal("cannot classify an empty or incomplete census")
     skip_citations = skip_citations or {}
-    latest = dedupe_latest(census["runs"])
+    latest = dedupe_latest(runs)
     failed, pending, proven_skips, blocking_skips = [], [], [], []
     success = 0
     for name, r in sorted(latest.items()):
@@ -130,7 +145,9 @@ def classify_census(census, skip_citations=None):
             pending.append(name)
         elif concl == "success":
             success += 1
-        elif concl in ("skipped", "cancelled"):
+        elif concl == "cancelled":
+            blocking_skips.append((name, "cancelled check is not conditional skip proof"))
+        elif concl == "skipped":
             cite = skip_citations.get(name)
             if not cite:
                 blocking_skips.append((name, "UNCLASSIFIED — no citation"))
