@@ -15,10 +15,10 @@ const COMPLAINT = /\b(complaint|angry|furious|scam|fraud|lawyer|report you|never
 const LEAD = /\b(book|buy|pricing|price|cost|demo|sign me up|interested|quote|hire|partner)\b/i;
 const CRISIS = /\b(suicidal|suicide|kill myself|self.?harm|hurt myself|overdose)\b/i;
 
-export function createSupportAgent({product, factSheet, contactDoor, brandVoice="direct, warm, honest", model=null, leadStore=null, escalationQueue=null}={}){
+export function createSupportAgent({product, factSheet, contactDoor, brandVoice="direct, warm, honest", model=null}={}){
   if(!product || !Array.isArray(factSheet) || !contactDoor) throw new Error("product, factSheet[], contactDoor required");
   const approved = factSheet.filter(f=>f.approved===true);
-  async function handle({message="", name=null, contact=null}={}){
+  async function handle({message=""}={}){
     const text = String(message).slice(0,4000);
     // The same static crisis resources are available regardless of age;
     // this is not private counseling, ingestion or an outbound escalation.
