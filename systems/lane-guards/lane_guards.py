@@ -374,12 +374,20 @@ def main(argv=None):
         if a.cmd == "census":
             cites = json.load(open(a.skip_citations)) \
                 if a.skip_citations else None
+            from engineering_evidence import bind_census, EvidenceRefusal
+            def read_pr():
+                return mcp_read("pull_request_read", {
+                    "owner": OWNER, "repo": a.repo, "pullNumber": a.pr,
+                    "method": "get"})
+            before = read_pr()
             census = fetch_all_check_runs(a.repo, a.pr)
-            pr = mcp_read("pull_request_read", {
-                "owner": OWNER, "repo": a.repo, "pullNumber": a.pr,
-                "method": "get"})
+            after = read_pr()
+            try:
+                head = bind_census(before, census, after)
+            except EvidenceRefusal as exc:
+                raise GuardRefusal(str(exc)) from exc
             verdict = classify_census(census, cites)
-            print(render_receipt(a.repo, a.pr, pr["head"]["sha"], verdict))
+            print(render_receipt(a.repo, a.pr, head, verdict))
             return 0 if verdict["full_bar"] else 2
         if a.cmd == "dup-check":
             mine = json.load(open(a.files))
