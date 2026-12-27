@@ -125,6 +125,20 @@ describe('Chief capability-plan proposal API', () => {
         authorityGrantMovementPreservesTransitionSubject: true,
       },
     });
+    expect(body.data.trustTransition.consequence).toBe('consequential');
+    expect(body.data.trustTransition.proposedAction).toEqual({
+      action: 'execute_capability_plan',
+      target: body.data.capabilityPlan.planHash,
+      parametersHash: body.data.capabilityPlan.planHash,
+      idempotencyKey: `chief-capability-plan:${body.data.capabilityPlan.planHash}`,
+    });
+    expect(body.data.trustTransition.recovery).toEqual({
+      mode: 'correction',
+      checkpoint: 'discard the proposal',
+      acknowledged: true,
+    });
+    expect(body.data.trustTransition.currentDisposition).toBe('awaiting_authority');
+    expect(body.data.trustTransition.historicalDisposition).toBe('unverified');
     expect(body.data.trustTransition.transitionFingerprint).toMatch(/^[0-9a-f]{64}$/);
     expect(body.data.trustTransition.authorityFingerprint).toMatch(/^[0-9a-f]{64}$/);
     expect(body.data.trustTransition.continuityCookie).toMatch(/^[0-9a-f]{64}$/);

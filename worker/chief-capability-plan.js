@@ -118,6 +118,9 @@ function createTrustTransitionProposal(capabilityPlan, goalPlan) {
   return {
     contract: trustTransition.contract,
     phase: 'proposal',
+    consequence: trustTransition.consequence,
+    proposedAction: trustTransition.proposedAction,
+    recovery: trustTransition.recovery,
     transitionFingerprint: trustTransition.transitionFingerprint,
     authorityFingerprint: trustTransition.authorityFingerprint,
     continuityCookie: trustTransition.continuityCookie,
@@ -125,6 +128,8 @@ function createTrustTransitionProposal(capabilityPlan, goalPlan) {
     authorityAuthenticated: trustTransition.authorityAuthenticated,
     executionAllowed: trustTransition.executionAllowed,
     disposition: trustTransition.disposition,
+    currentDisposition: trustTransition.currentDisposition,
+    historicalDisposition: trustTransition.historicalDisposition,
     currentTruthState: trustTransition.currentTruthState,
     selfAuthorize: trustTransition.selfAuthorize,
     attack1000: trustTransition.attack1000,
