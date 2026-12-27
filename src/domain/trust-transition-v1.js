@@ -227,24 +227,35 @@ export function evaluateTrustTransition(input = {}) {
     errors.push('execution or outcome evidence cannot verify before scoped authority is authenticated');
   }
 
-  const historicalOutcomeVerified = input.historicalVerification?.outcomeVerified === true
-    && Boolean(normalizeHash(input.historicalVerification?.evidenceFingerprint));
+  const historicalVerification = input.historicalVerification && typeof input.historicalVerification === 'object'
+    ? input.historicalVerification
+    : {};
+  const historicalOutcomeVerified = historicalVerification.outcomeVerified === true
+    && Boolean(normalizeHash(historicalVerification.evidenceFingerprint))
+    && normalizeHash(historicalVerification.transitionFingerprint) === (expectedTransitionFingerprint || transitionFingerprint)
+    && Boolean(expectedContinuityCookie)
+    && normalizeHash(historicalVerification.continuityCookie) === expectedContinuityCookie;
 
-  let disposition = normalized.authority.granted
+  let currentDisposition = normalized.authority.granted
     ? normalized.authority.authenticated
       ? 'authorized'
       : 'awaiting_authority_authentication'
     : 'awaiting_authority';
-  if (errors.length) disposition = 'blocked';
-  else if (subjectDrifted || cookieExpired) disposition = 'unknown';
-  else if (evidenceDecision.outcomeVerified) disposition = 'verified';
-  else if (evidenceDecision.executionVerified) disposition = 'unknown';
+  if (errors.length) currentDisposition = 'blocked';
+  else if (subjectDrifted || cookieExpired) currentDisposition = 'unknown';
+  else if (evidenceDecision.outcomeVerified) currentDisposition = 'verified';
+  else if (evidenceDecision.executionVerified) currentDisposition = 'unknown';
 
-  const currentTruthState = subjectDrifted || cookieExpired
-    ? 'stale'
-    : evidenceDecision.outcomeVerified
-      ? 'fresh'
-      : 'unknown';
+  // Historical completion is immutable; freshness is a separate present-tense observation.
+  const historicalDisposition = historicalOutcomeVerified ? 'verified' : 'unverified';
+  const disposition = historicalOutcomeVerified ? 'verified' : currentDisposition;
+  const currentTruthState = errors.length
+    ? 'unknown'
+    : subjectDrifted || cookieExpired
+      ? 'stale'
+      : evidenceDecision.outcomeVerified
+        ? 'fresh'
+        : 'unknown';
 
   const executionAllowed = Boolean(
     errors.length === 0
@@ -269,8 +280,9 @@ export function evaluateTrustTransition(input = {}) {
     authorityAuthenticated: normalized.authority.authenticated,
     executionAllowed,
     disposition,
+    currentDisposition,
     currentTruthState,
-    historicalDisposition: historicalOutcomeVerified ? 'verified' : 'unverified',
+    historicalDisposition,
     executionVerified: evidenceDecision.executionVerified,
     outcomeVerified: evidenceDecision.outcomeVerified,
     rejectedEvidence: normalizedEvidence.rejectedEvidence,

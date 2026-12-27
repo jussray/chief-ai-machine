@@ -212,3 +212,8 @@ When Chief AI detects that one side has advanced while the other is stale, it mu
 Work is incomplete until another human can understand what changed, verify the evidence, identify unresolved risk, recover from failure, and continue without depending on the original agent's hidden context.
 
 This constitution supplements repository-local `AGENTS.md`, `GLOBAL_AI.md`, skills, privacy rules, approval gates, and rollback contracts. Local rules may become stricter but may not weaken human agency, truthfulness, evidence, safety, privacy, reversibility, or non-deletion.
+
+
+## Historical verification and current truth
+
+An independently verified outcome remains a historical fact after its evidence expires. Keep the transition `disposition` as `verified`; report present-tense confidence separately through `currentDisposition` and `currentTruthState` (for example, historical `verified` with current `stale`). A historical verification record must bind its evidence fingerprint to the original transition fingerprint and continuity cookie. Missing or mismatched historical binding is unverified. Provider acceptance remains execution evidence, not outcome proof.

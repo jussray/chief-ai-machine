@@ -189,6 +189,8 @@ describe('TrustTransitionV1', () => {
       historicalVerification: {
         outcomeVerified: true,
         evidenceFingerprint: hash('historical-outcome'),
+        transitionFingerprint: expectedTransitionFingerprint,
+        continuityCookie: expectedContinuityCookie,
       },
     });
 
@@ -196,7 +198,46 @@ describe('TrustTransitionV1', () => {
     expect(result.cookieExpired).toBe(true);
     expect(result.currentTruthState).toBe('stale');
     expect(result.historicalDisposition).toBe('verified');
+    expect(result.disposition).toBe('verified');
+    expect(result.currentDisposition).toBe('unknown');
+  });
+
+  it('does not restore historical verification from a receipt bound to another transition or cookie', () => {
+    const original = mission();
+    const expectedTransitionFingerprint = fingerprintTrustTransition(original);
+    const expectedContinuityCookie = createContinuityCookie(original);
+    const movedRuntime = mission({ runtimeFingerprint: hash('chief-runtime-b') });
+
+    const result = evaluateTrustTransition({
+      ...movedRuntime,
+      expectedTransitionFingerprint,
+      expectedContinuityCookie,
+      historicalVerification: {
+        outcomeVerified: true,
+        evidenceFingerprint: hash('historical-outcome'),
+        transitionFingerprint: hash('different-transition'),
+        continuityCookie: expectedContinuityCookie,
+      },
+    });
+
+    expect(result.currentTruthState).toBe('stale');
+    expect(result.historicalDisposition).toBe('unverified');
     expect(result.disposition).toBe('unknown');
+    expect(result.currentDisposition).toBe('unknown');
+  });
+
+  it('keeps safe continuation in recovery mode rather than transition disposition', () => {
+    const result = evaluateTrustTransition(mission({
+      recovery: {
+        mode: 'safe_continuation',
+        checkpoint: 'provider-request-recorded',
+        acknowledged: true,
+      },
+    }));
+
+    expect(result.valid).toBe(true);
+    expect(result.disposition).toBe('authorized');
+    expect(result.disposition).not.toBe('safe_continuation');
   });
 
   it('expires predecessor proof when the transition subject changes', () => {
