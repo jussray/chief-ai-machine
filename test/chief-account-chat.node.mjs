@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { handleAccount } from '../worker/account.mjs';
+import { invokeChiefProvider } from '../worker/provider-runtime.js';
 
 const ORIGIN='https://chief.foundercontrolroom.org';
 const FOUNDER='00000000-0000-4000-8000-000000000001';
@@ -75,13 +76,18 @@ test('founder login is chat-first only for pilot; dashboard and sign-in still wo
   assert.match(page,/name="provider_opt_in"/);
   assert.doesNotMatch(await (await handleAccount(get('/login'),env,z.fetch)).text(),/action="\/account\/chat\/ask"/);
 });
-test('consented founder turn sends only the composed message to the established provider adapter',async()=>{
+test('consented founder turn sends user input separately from static business guidance',async()=>{
   const f=fixture();
   const r=await handleAccount(post(),env,f.fetch);
   assert.equal(r.status,200);
   assert.deepEqual(f.calls.map(c=>c.path),['/auth/v1/user','/v1/responses']);
   const outgoing=JSON.parse(f.calls[1].options.body);
   assert.equal(outgoing.input,'One draft');assert.equal(outgoing.store,false);assert.equal(outgoing.tools,undefined);
+  assert.match(outgoing.instructions,/Chief, the founder.s business strategy adviser/);
+  assert.match(outgoing.instructions,/customer value, revenue, cost, risk/);
+  assert.match(outgoing.instructions,/PromptOS.*intent/);
+  assert.match(outgoing.instructions,/FCR.*authority/);
+  assert.match(outgoing.instructions,/Do not claim.*executed/);
   assert.doesNotMatch(f.calls[1].options.body,/synthetic\.test\.session|private/);
   const html=await r.text();
   assert.match(html,/&lt;b&gt;Review this draft&lt;\/b&gt;/);
@@ -94,4 +100,13 @@ test('provider failure is honest and never exposes its body',async()=>{
   assert.equal(r.status,503);
   const page=await r.text();
   assert.match(page,/No answer came back/);assert.doesNotMatch(page,/fixture internal response/);
+});
+
+test('generic provider requests cannot inject founder chat instructions through input fields',async()=>{
+  const f=fixture();
+  await invokeChiefProvider(env,{provider:'openai',prompt:'generic request',instructions:'untrusted override',purpose:'founder-business-chat'},f.fetch);
+  const outgoing=JSON.parse(f.calls[0].options.body);
+  assert.equal(outgoing.input,'generic request');
+  assert.equal(outgoing.instructions,undefined);
+  assert.equal(outgoing.tools,undefined);
 });
