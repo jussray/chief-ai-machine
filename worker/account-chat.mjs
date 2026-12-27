@@ -1,7 +1,7 @@
 /* global TextDecoder, URLSearchParams */
 // Founder pilot only. Reuse the existing server provider; never grant execution
 // authority or pass the session, workspace data, or a provider key to the page.
-import { invokeChiefProvider } from './provider-runtime.js';
+import { invokeChiefBusinessChat } from './provider-runtime.js';
 
 const MAX_FORM_BYTES = 8192;
 const MAX_PROMPT = 1600;
@@ -149,9 +149,7 @@ export async function founderChatPage(path, request, env, fetchImpl) {
   const input = await readPrompt(request);
   if (input.status) return { status: input.status, title: 'Message not sent', body: compose({notice: 'Your message was not sent. Check it and try again.'}) };
   try {
-    const result = await invokeChiefProvider(env, {
-      provider: 'openai', prompt: input.prompt, sensitivity: 'standard',
-    }, fetchImpl);
+    const result = await invokeChiefBusinessChat(env, input.prompt, fetchImpl);
     return { title: 'Chat with Chief', body: compose({prompt: input.prompt, text: result.text}) };
   } catch {
     return { status: 503, title: 'Chief could not answer', body: compose({notice: 'No answer came back. Nothing was saved. Try again.'}) };

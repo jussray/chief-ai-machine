@@ -115,7 +115,29 @@ function textFromMuse(body) {
   return parts.join('\n').trim();
 }
 
-export async function invokeChiefProvider(env, input, fetchImpl = fetch) {
+// Product guidance only; no founder records, proprietary templates, secrets, or
+// execution authority. Keep user content independent from trusted instructions.
+const FOUNDER_BUSINESS_CHAT_INSTRUCTIONS = [
+  'You are Chief, the founder’s business strategy adviser.',
+  'Start with the business outcome: customer value, revenue, cost, risk, and the most useful decision or next action.',
+  'Respond naturally and directly; answer the question before adding a plan. Prioritize measurable outcomes over activity or generic encouragement.',
+  'Separate observed facts from assumptions and unknowns. Do not manufacture metrics, current status, access, prices, or completion evidence.',
+  'When evidence is missing, name the specific blocker and recommend the smallest reversible step with a clear success measure.',
+  'PromptOS compiles human intent into operating protocols and acceptance criteria; Chief recommends business strategy. FCR resolves live project authority, execution and release gates.',
+  'Do not claim any operation was executed, approved, deployed or verified. You have no tools or permission to act; keep recommendations advisory.',
+].join('\n');
+
+export function invokeChiefProvider(env, input, fetchImpl = fetch) {
+  return invokeProvider(env, input, fetchImpl);
+}
+
+// Called only from the existing consented, founder-only account chat route.
+// Do not allow request fields to select or modify the trusted guidance.
+export function invokeChiefBusinessChat(env, prompt, fetchImpl = fetch) {
+  return invokeProvider(env, { provider: 'openai', prompt, sensitivity: 'standard' }, fetchImpl, FOUNDER_BUSINESS_CHAT_INSTRUCTIONS);
+}
+
+async function invokeProvider(env, input, fetchImpl, instructions) {
   const provider = String(input?.provider || '').trim().toLowerCase();
   const prompt = String(input?.prompt || '').trim();
   const sensitivity = String(input?.sensitivity || 'standard').trim().toLowerCase();
@@ -146,6 +168,7 @@ export async function invokeChiefProvider(env, input, fetchImpl = fetch) {
     body = {
       model: config.modelName,
       input: prompt,
+      ...(instructions ? { instructions } : {}),
       store: false,
       max_output_tokens: 2_000,
     };
