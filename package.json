@@ -1,6 +1,7 @@
 {
   "name": "chief-ai-machine",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "typecheck": "node node_modules/typescript/bin/tsc --noEmit",

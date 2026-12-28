@@ -2,6 +2,7 @@
   "name": "@jussray/chief-ai-zapier-tooling",
   "version": "0.1.0",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",
