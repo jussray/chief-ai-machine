@@ -49,7 +49,7 @@ export default [
   },
   {
     files: [
-      'scripts/**/*.js', 'scripts/**/*.mjs', 'scripts/**/*.cjs',
+      'scripts/**/*.js', 'scripts/**/*.mjs', 'scripts/**/*.cjs', 'systems/**/*.mjs',
       'tools/**/scripts/**/*.js', 'tools/**/scripts/**/*.mjs', 'tools/**/scripts/**/*.cjs',
       'e2e/**/*.pw.mjs', 'playwright.config.js', 'playwright.*.config.mjs',
     ],
