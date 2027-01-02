@@ -231,3 +231,8 @@ recovered instructions.
 - `/superthink` is the strategic decision mode: Mandate → Architecture → Adversarial Governance → Decision Receipt. Focus with `/superthink mandate`, `/superthink architecture`, `/superthink delegation`, or `/superthink redteam`.
 - `/superspeed` is the bounded execution workflow: Quickscan → Work Packet → Parallel Inspection → Evidence Close. Focus with `/superspeed quickscan`, `/superspeed packet`, `/superspeed parallel`, or `/superspeed proof`.
 - Neither mode grants tool scopes or operational authority. Chief AI cannot self-authorize; changed proposals invalidate prior approval; silence is not approval.
+
+
+### /makeover — Chief AI Command Experience Modernization
+
+Use `/makeover` to improve command-center, tool-permission, approval, audit-trail, and recovery UX. Tiers: Reality → Operator Journey → Interaction Design → Implementation → Proof → Review. Focus with `/makeover command-center`, `/makeover tool-permissions`, `/makeover approvals`, or `/makeover audit-trail`. Never hide scopes, imply execution from a plan, bypass exact proposal binding, or let Chief AI self-authorize.
