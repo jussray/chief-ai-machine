@@ -218,3 +218,13 @@ never parked as a report. Never merge over a blocked mandatory gate or a
 red exact head. A credential- or founder-gated red gets a full diagnosis
 plus the one unblocking action named — never silence, never a faked fix.
 Full charter: `.github/agents/reds-implant.agent.md`.
+
+
+## Repository-native Superthink and Superspeed OS
+
+- `/superthink` is the Chief AI strategic decision OS. Tiers: Map → Architect → Adversary → Decision. Map source truth, provenance, knowledge boundaries, portability and failure independence; compare architectures; red-team privacy and provider lock-in; return a decision record.
+- `/superspeed` is the Chief AI verified delivery OS. Tiers: Triage → Route → Reconcile → Proof. Inspect exact repo/head and knowledge artifact; route only to already-available capabilities; execute one bounded local step; verify source provenance and continuity.
+- Product purpose: portable company intelligence, provider-neutral orchestration, knowledge and decision provenance.
+- Authority: advisory/planning only. FCR retains consequential authority. Never send private company intelligence or secrets to a provider without explicit authority. A route or agent capability is not permission. Keep provider independence and no-spend gates.
+- Kill switches: global, repository, product, provider, privacy/security, and operation-specific stops fail closed. An active stop blocks the affected operation; no prompt, skill, tier, model, agent, or provider may clear or bypass it.
+- Runtime truth: these definitions are repository-local agent contracts, not proof of UI/runtime command activation.
