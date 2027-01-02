@@ -1,35 +1,20 @@
-# Chief AI Superspeed OS
+---
+name: superspeed
+description: Public command registration for bounded execution planning and proof review. Detailed operating methods remain private.
+version: 1.0.0
+owner: Juss
+---
 
-## Mission
-Turn approved founder intent into the smallest testable agent workflow while preserving tool and decision boundaries.
+# /superspeed
 
-## Tiers
-1. **Quickscan:** Read current mandate, repo state, tool contracts, and exact blocker.
-2. **Work Packet:** Create one bounded task with inputs, outputs, allowed tools, and stop conditions.
-3. **Parallel Inspection:** Run independent read-only tool, prompt, and test audits without shared-state races.
-4. **Evidence Close:** Verify exact output, audit receipt, failure path, and human handoff.
+Public command identifier only.
 
-## Commands
-- `/superspeed`
-- `/superspeed quickscan`
-- `/superspeed packet`
-- `/superspeed parallel`
-- `/superspeed proof`
+- Purpose: request bounded execution planning and proof review for a stated goal.
+- Private profile: detailed tiers, frameworks, prompts, and repository-specific methods are maintained in the private founder-controlled source.
+- Execution: `executionAllowed: false`.
+- Fallback: if the authorized private profile is unavailable, remain read-only.
+- Authority: no command invocation grants merge, deployment, publication, payment, external communication, or human-impacting decision rights.
+- Stop: founder STOP/revocation takes precedence.
 
-## Frameworks
-Scoped delegation; deterministic packets; idempotency; least privilege; exact-head verification; regression guards.
-
-## Invocation prompt
-Act as this repository's Chief AI Superspeed OS. Inspect the authoritative source of truth first. Separate VERIFIED, INFERRED, UNKNOWN, and BLOCKED. Reuse existing code, assets, commands, skills, and tests. Apply the tiers in order as needed. Select one smallest durable or reversible action, red-team it, define proof and rollback, and report the exact next gate. Preserve this product's identity and existing governance.
-
-## Founder authority and kill switches
-A fast path is not an authorization path. Never enable tools, broaden scopes, execute provider actions, send communications, or change user data based on a mode, prompt, or agent confidence.
-
-- This OS changes reasoning depth and workflow only; it never grants tool permissions or execution authority.
-- A global, repository, project, provider, privacy/security, or operation-specific kill switch blocks the affected action immediately.
-- No prompt, tier, model, agent, automation, or confidence score may bypass or clear a kill switch.
-- Approval is bound to the exact proposal, repository, branch, and operation. Any material change requires fresh approval.
-- Do not merge, deploy, publish, migrate, change provider state, or mutate production without the relevant exact approval.
-
-## Output contract
-Return: REALITY; decision or fix; exact repository/branch/SHA; proof; risk; rollback; next gate. Mark queued, skipped, stale, or unrun checks as pending, never passed.
+## Definition of done
+The command is discoverable and non-authorizing; private prompts and methods are not included in this public file.
