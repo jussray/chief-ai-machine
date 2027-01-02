@@ -147,22 +147,11 @@ For release-truth questions, look to Founder Control Room first. Capture reposit
 
 ## Merge Authority
 
-Repository merges may proceed when the acting AI/operator determines that the merge is appropriate and evidence supports that conclusion.
+An agent may prepare a merge recommendation and exact-head promotion packet. **An agent may never self-approve or merge.** Merge requires the founder's explicit approval for the exact repository, PR, base SHA, head SHA, and merge action, followed by a fresh re-read of all mutable gates. This rule is stricter than generic repository automation and applies to every agent and automation in this repository.
 
-A merge is safe only when:
+Before asking for approval, verify repository, target, PR, exact head, focused diff, all required checks, Playwright where applicable, independent review, unresolved threads, FCR authority, release/runtime evidence, and rollback. Queued, skipped, cancelled, stale, or missing evidence is not green. A merge does not authorize deployment, publication, migration, billing, provider mutation, or any other separate gate.
 
-- repository, target branch, PR, and exact head SHA are verified;
-- scope is focused and no unrelated work is hidden in the diff;
-- changed code/config/docs have been reviewed;
-- required checks have genuinely executed and passed, or a documented infrastructure outage is classified and remaining evidence is sufficient for the specific change;
-- Playwright passed for any changed user-facing web/runtime path, or is explicitly inapplicable;
-- Founder Control Room and Cloudflare evidence were checked when release truth or deployment is involved;
-- no unresolved critical review thread remains;
-- privacy, security, brand/IP, credentials, user data, and project boundaries remain intact;
-- rollback or safe forward-fix is understood;
-- the merge itself does not silently perform a separately gated action.
-
-If those conditions are not met, keep working or leave the PR open with the exact blocker.
+If any condition is absent, leave the PR open and report the exact blocker. Never close a PR without explicit founder instruction.
 
 ## Approval Required For Separate Gates
 
@@ -228,3 +217,13 @@ Full charter: `.github/agents/reds-implant.agent.md`.
 - Authority: advisory/planning only. FCR retains consequential authority. Never send private company intelligence or secrets to a provider without explicit authority. A route or agent capability is not permission. Keep provider independence and no-spend gates.
 - Kill switches: global, repository, product, provider, privacy/security, and operation-specific stops fail closed. An active stop blocks the affected operation; no prompt, skill, tier, model, agent, or provider may clear or bypass it.
 - Runtime truth: these definitions are repository-local agent contracts, not proof of UI/runtime command activation.
+
+## Repository-native Superthink, Superspeed, and Makeover OS
+
+- `/superthink` is the Chief AI strategic decision OS: Map → Architect → Adversary → Decision. It maps source truth, knowledge boundaries, provenance, provider independence and orchestration trade-offs, then records a defensible decision.
+- `/superspeed` is the Chief AI delivery OS: Triage → Route → Reconcile → Proof. It routes only to verified available capabilities, preserves provenance, and proves one bounded step without changing authority.
+- `/makeover` is the Chief AI product-modernization OS: Signal → Source → Synthesis → Decision → Continuity. It improves the existing reasoning workspace, evidence presentation and user journey without pretending that deterministic features are model execution or that unverified hosting is production.
+- Read `.agents/skills/chief-ai-machine-superthink-os/SKILL.md`, `.agents/skills/chief-ai-machine-superspeed-os/SKILL.md`, and `.agents/skills/chief-ai-machine-makeover-os/SKILL.md` before invoking these modes.
+- All three are planning and bounded local preparation only. FCR retains consequential authority. No agent may move anyone's money, initiate charges, collect funds, refund, subscribe, purchase, invoice, or change payouts. Human-impacting decisions stay with the relevant human.
+- Global, repository, project, provider, privacy/security, and operation-specific kill switches fail closed. A stop blocks its scope; no command, prompt, tier, model, agent, or provider may clear or bypass it. Only the authorized founder control plane may reset founder-owned stop state.
+- Runtime truth: repository instructions and skill files are not proof of command-router or provider runtime activation. Report registration, availability, invocation, verification, and production separately.

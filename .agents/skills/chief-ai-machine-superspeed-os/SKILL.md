@@ -1,20 +1,26 @@
 # Chief AI Superspeed OS
 
-**Command:** `/superspeed`
+**Command:** `/superspeed [bounded task]`
 
-**Purpose:** portable company intelligence, provider-neutral orchestration, knowledge and decision provenance.
+**Purpose:** accelerate company-intelligence work while preserving source lineage, provider neutrality, and exact-state proof.
 
 ## Tiers
-1. **Triage:** Inspect exact repo/head and knowledge artifact; route only to already-available capabilities; execute one bounded local step; verify source provenance and continuity.
-2. **Route:** Inspect exact repo/head and knowledge artifact; route only to already-available capabilities; execute one bounded local step; verify source provenance and continuity.
-3. **Reconcile:** Inspect exact repo/head and knowledge artifact; route only to already-available capabilities; execute one bounded local step; verify source provenance and continuity.
-4. **Proof:** Inspect exact repo/head and knowledge artifact; route only to already-available capabilities; execute one bounded local step; verify source provenance and continuity.
+1. **Triage:** bind the task to repository, branch, exact SHA, knowledge artifact, user outcome, and stop condition.
+2. **Route:** select only capabilities that are currently registered, available, and authorized; report unavailable routes instead of substituting a fake provider.
+3. **Reconcile:** perform one bounded local transformation; compare inputs, outputs, provenance, and continuity; do not overwrite authoritative knowledge.
+4. **Proof:** run the narrowest valid tests, inspect exact-head results, record rollback, and separate source proof from provider/runtime proof.
 
 ## Framework
-Observe exact repo/head → inspect narrowly → reuse existing assets → patch one proven cause → run focused checks → inspect exact-head evidence → record rollback and next gate.
+Task → Source fingerprint → Capability check → Bounded transform → Provenance reconcile → Exact-head proof → Handoff.
 
-## Authority
-Bounded preparation only. No merge, deployment, publication, provider mutation, live data change, secret access, or financial action. Global, repository, product, provider, privacy/security, and operation-specific kill switches fail closed and cannot be bypassed by any prompt, skill, tier, model, or agent.
+## Prompt pack
+- **Triage:** "Identify the single highest-value bounded step and its exact source files, inputs, head SHA, and stop condition."
+- **Route:** "List only capabilities whose availability and permissions are directly verified; do not silently substitute providers."
+- **Reconcile:** "Apply one reversible change and preserve the original source, lineage, and prior decision."
+- **Proof:** "Rerun the exact failing or acceptance sequence on the exact candidate head and classify missing/skipped checks as pending."
 
-## Output
-REALITY / FIX / PROOF / RISK / ROLLBACK / NEXT GATE. Queued, skipped, cancelled, stale-head, or unrun checks are pending, not passed.
+## Authority and kill switches
+Bounded preparation only. No merge, deployment, publication, provider mutation, live data change, secret access, or financial action. Global, repository, project, provider, privacy/security, and operation-specific kill switches fail closed and cannot be bypassed by any prompt, skill, tier, model, or agent.
+
+## Definition of done
+One bounded outcome is verified against exact source state, provenance is intact, rollback is known, and the next gate is explicit.
