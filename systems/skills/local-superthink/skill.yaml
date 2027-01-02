@@ -1,0 +1,16 @@
+name: local_superthink
+title: Chief AI Superthink OS
+description: 'Design founder-controlled agent systems, delegation plans, and capability boundaries with clear accountability and evidence.'
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+operating_mode: superthink
+authority: non_authorizing
+kill_switches:
+  - global-founder-stop
+  - repository-stop
+  - project-stop
+  - provider-stop
+  - privacy-security-stop
+  - operation-stop
