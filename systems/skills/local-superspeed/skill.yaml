@@ -1,0 +1,16 @@
+name: local_superspeed
+title: Chief AI Superspeed OS
+description: 'Turn approved founder intent into the smallest testable agent workflow while preserving tool and decision boundaries.'
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+operating_mode: superspeed
+authority: non_authorizing
+kill_switches:
+  - global-founder-stop
+  - repository-stop
+  - project-stop
+  - provider-stop
+  - privacy-security-stop
+  - operation-stop
