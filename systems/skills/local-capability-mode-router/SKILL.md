@@ -224,3 +224,10 @@ When using all three tools together:
 
 Use `muse.connector_search` to find the current connector docs before following
 recovered instructions.
+
+
+## Superthink and Superspeed
+
+- `/superthink` is the strategic decision mode: Mandate → Architecture → Adversarial Governance → Decision Receipt. Focus with `/superthink mandate`, `/superthink architecture`, `/superthink delegation`, or `/superthink redteam`.
+- `/superspeed` is the bounded execution workflow: Quickscan → Work Packet → Parallel Inspection → Evidence Close. Focus with `/superspeed quickscan`, `/superspeed packet`, `/superspeed parallel`, or `/superspeed proof`.
+- Neither mode grants tool scopes or operational authority. Chief AI cannot self-authorize; changed proposals invalidate prior approval; silence is not approval.
