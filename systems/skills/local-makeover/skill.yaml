@@ -1,0 +1,16 @@
+name: local_makeover
+title: Chief AI Command Experience Makeover OS
+description: 'Make the Chief AI command and operator experience more legible, governable, auditable, and useful without obscuring founder authority.'
+include_in_prompt: true
+availability:
+  confidential_vm: true
+  needs_speech: false
+operating_mode: product-modernization
+authority: non_authorizing
+kill_switches:
+  - global-founder-stop
+  - repository-stop
+  - project-stop
+  - provider-stop
+  - privacy-security-stop
+  - operation-stop
